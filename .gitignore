@@ -1,0 +1,67 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---------- Virtual environments (uv) ----------
+# Commit pyproject.toml, uv.lock and .python-version. Do NOT commit .venv
+.venv/
+venv/
+env/
+
+# ---------- Tool caches ----------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+# Optional: uncomment to avoid committing notebook outputs
+# *.ipynb
+
+# ---------- Secrets / local config ----------
+.env
+.env.*
+*.key
+*.pem
+
+# ---------- Editors / IDEs ----------
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Logs / temp ----------
+*.log
+tmp/
+temp/
+
+# ---------- Project data (large or re-downloadable) ----------
+# Enamine ligand libraries are huge: record version/date in the README instead
+data/enamine/
+data/raw/
+*.sdf.gz
+*.smi.gz
+*.zip
+
+# Docking intermediates (regenerate from the scripts)
+*.pdbqt
+results/docking/raw/
+vina_out/
+
+# Keep the key deliverables even though they sit near ignored folders:
+# the AF3 model of the target, the final docking poses, and summary tables
+!data/structures/
+!results/summary/
