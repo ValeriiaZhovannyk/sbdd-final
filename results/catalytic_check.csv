@@ -1,0 +1,13 @@
+Symbol,active_site,atp_site,kinase_domain,Gloop,Gloop_pos,Lys,Lys_pos,HRD,HRD_pos,DFG,DFG_pos,APE,APE_pos,K_matches_atp,D_matches_active
+RPS6KL1,[412],"[151, 177]",145-539,GMGEGG,524.0,,,,,,,,,False,False
+STK32C,[216],"[99, 122]",93-353,GKGSFG,100.0,YAMK,122.0,HRD,216.0,DFN,234.0,APE,258.0,True,True
+IP6K2,[],"[207, 220, 383]",not annotated (whole seq scanned),,,,,HGD,230.0,,,,,False,False
+PIP5K1B,[],[],not annotated (whole seq scanned),GIGYTV,36.0,,,,,,,,,False,False
+NEK3,[127],"[10, 33]",4-257,GEGSFG,11.0,FAMK,33.0,HRD,127.0,DFG,145.0,,,True,True
+CAMKV,[],[],24-286,,,,,,,,,,,False,False
+ACVR1C,[323],"[201, 222]",195-485,GKGRFG,202.0,VAVK,222.0,HRD,323.0,DLG,341.0,APE,370.0,True,True
+STYK1,[251],"[120, 147]",114-384,,,,,HGD,251.0,,,,,False,True
+TRIB3,[],[],68-316,,,,,HGD,143.0,,,,,False,False
+PSTK,[],[25],not annotated (whole seq scanned),GTGSDG,9.0,,,,,,,,,False,False
+NIM1K,[196],"[80, 103]",74-325,GSGNFS,81.0,VAIK,103.0,HRD,196.0,DFG,214.0,APE,238.0,True,True
+NME6,[129],"[19, 68, 96, 102, 116, 126]",not annotated (whole seq scanned),GTGGLG,179.0,,,HKD,90.0,,,,,False,False

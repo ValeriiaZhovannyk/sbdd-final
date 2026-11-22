@@ -1,0 +1,13 @@
+id,UniProt,Symbol,Name,Target Development Level,IDG Family,Novelty,length,n_pdb
+4779,Q9Y6S9,RPS6KL1,Ribosomal protein S6 kinase-like 1,Tdark,Kinase,1.17416149,549,0
+5018,Q86UX6,STK32C,Serine/threonine-protein kinase 32C,Tbio,Kinase,0.08325472,486,0
+5571,Q9UHH9,IP6K2,Inositol hexakisphosphate kinase 2,Tbio,Kinase,0.05004446,426,0
+10111,O14986,PIP5K1B,Phosphatidylinositol 4-phosphate 5-kinase type-1 beta,Tbio,Kinase,0.05013433,540,0
+12330,P51956,NEK3,Serine/threonine-protein kinase Nek3,Tbio,Kinase,0.09580866,506,0
+13436,Q8NCB2,CAMKV,CaM kinase-like vesicle-associated protein,Tbio,Kinase,0.17794181,501,0
+15757,Q8NER5,ACVR1C,Activin receptor type-1C,Tbio,Kinase,0.01675672,493,0
+16323,Q6J9G0,STYK1,Tyrosine-protein kinase STYK1,Tbio,Kinase,0.01337491,422,0
+16580,Q96RU7,TRIB3,Tribbles homolog 3,Tbio,Kinase,0.00827893,358,0
+18237,Q8IV42,PSTK,L-seryl-tRNA(Sec) kinase,Tbio,Kinase,0.0280647,348,0
+19090,Q8IY84,NIM1K,Serine/threonine-protein kinase NIM1,Tbio,Kinase,0.03931684,436,0
+20315,O75414,NME6,Nucleoside diphosphate kinase 6,Tbio,Kinase,0.12087274,186,0

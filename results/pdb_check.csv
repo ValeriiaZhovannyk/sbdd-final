@@ -1,0 +1,52 @@
+id,UniProt,Symbol,Name,Target Development Level,IDG Family,Novelty,length,n_pdb
+588,Q5JZY3,EPHA10,Ephrin type-A receptor 10,Tbio,Kinase,0.06416708,1008,0
+1114,P19525,EIF2AK2,"Interferon-induced, double-stranded RNA-activated protein kinase",Tbio,Kinase,0.00736681,551,12
+2613,P52824,DGKQ,Diacylglycerol kinase theta,Tbio,Kinase,0.01973121,942,0
+3592,Q8IZE3,SCYL3,Protein-associating with the carboxyl-terminal domain of ezrin,Tbio,Kinase,0.13735583,742,0
+3671,Q13308,PTK7,Inactive tyrosine-protein kinase 7,Tbio,Kinase,0.00251552,1070,1
+3726,P11908,PRPS2,Ribose-phosphate pyrophosphokinase 2,Tbio,Kinase,0.02472415,318,3
+4554,P34925,RYK,Tyrosine-protein kinase RYK,Tbio,Kinase,0.00910227,607,1
+4779,Q9Y6S9,RPS6KL1,Ribosomal protein S6 kinase-like 1,Tdark,Kinase,1.17416149,549,0
+5018,Q86UX6,STK32C,Serine/threonine-protein kinase 32C,Tbio,Kinase,0.08325472,486,0
+5171,Q8NE28,STKLD1,Serine/threonine kinase-like domain-containing protein STKLD1,Tdark,Kinase,0.80296405,680,0
+5461,P42679,MATK,Megakaryocyte-associated tyrosine-protein kinase,Tbio,Kinase,0.00068411,507,3
+5571,Q9UHH9,IP6K2,Inositol hexakisphosphate kinase 2,Tbio,Kinase,0.05004446,426,0
+6913,P54819,AK2,"Adenylate kinase 2, mitochondrial",Tbio,Kinase,0.00581034,239,3
+6914,Q9Y6K8,AK5,Adenylate kinase isoenzyme 5,Tbio,Kinase,0.01301579,562,1
+6981,Q13572,ITPK1,Inositol-tetrakisphosphate 1-kinase,Tbio,Kinase,0.02790263,414,5
+7021,Q16566,CAMK4,Calcium/calmodulin-dependent protein kinase type IV,Tbio,Kinase,0.00412444,473,1
+8372,Q6P3W7,SCYL2,SCY1-like protein 2,Tbio,Kinase,0.30794728,929,0
+9613,Q6IQ55,TTBK2,Tau-tubulin kinase 2,Tbio,Kinase,0.03262289,1244,6
+9787,Q9BXM7,PINK1,"Serine/threonine-protein kinase PINK1, mitochondrial",Tbio,Kinase,0.00100973,581,6
+10010,P48426,PIP4K2A,Phosphatidylinositol 5-phosphate 4-kinase type-2 alpha,Tbio,Kinase,0.01130885,406,18
+10111,O14986,PIP5K1B,Phosphatidylinositol 4-phosphate 5-kinase type-1 beta,Tbio,Kinase,0.05013433,540,0
+10935,O00764,PDXK,Pyridoxal kinase,Tbio,Kinase,0.00976418,312,10
+11177,Q6VAB6,KSR2,Kinase suppressor of Ras 2,Tbio,Kinase,0.0473668,950,9
+11661,O60307,MAST3,Microtubule-associated serine/threonine-protein kinase 3,Tbio,Kinase,0.14100005,1309,2
+11739,O15021,MAST4,Microtubule-associated serine/threonine-protein kinase 4,Tbio,Kinase,0.17173233,2623,1
+11861,Q6ZMQ8,AATK,Serine/threonine-protein kinase LMTK1,Tbio,Kinase,0.02473694,1374,0
+11992,Q8IWU2,LMTK2,Serine/threonine-protein kinase LMTK2,Tbio,Kinase,0.02138451,1503,0
+12330,P51956,NEK3,Serine/threonine-protein kinase Nek3,Tbio,Kinase,0.09580866,506,0
+12498,Q38SD2,LRRK1,Leucine-rich repeat serine/threonine-protein kinase 1,Tbio,Kinase,0.03997999,2015,4
+13376,O60566,BUB1B,Mitotic checkpoint serine/threonine-protein kinase BUB1 beta,Tbio,Kinase,0.00239073,1050,9
+13436,Q8NCB2,CAMKV,CaM kinase-like vesicle-associated protein,Tbio,Kinase,0.17794181,501,0
+14287,Q9Y3S1,WNK2,Serine/threonine-protein kinase WNK2,Tbio,Kinase,0.05450998,2297,2
+14574,Q8IV63,VRK3,Inactive serine/threonine-protein kinase VRK3,Tbio,Kinase,0.15665279,474,1
+15202,Q9BZX2,UCK2,Uridine-cytidine kinase 2,Tbio,Kinase,0.02417595,261,11
+15757,Q8NER5,ACVR1C,Activin receptor type-1C,Tbio,Kinase,0.01675672,493,0
+16323,Q6J9G0,STYK1,Tyrosine-protein kinase STYK1,Tbio,Kinase,0.01337491,422,0
+16580,Q96RU7,TRIB3,Tribbles homolog 3,Tbio,Kinase,0.00827893,358,0
+16587,O75962,TRIO,Triple functional domain protein,Tbio,Kinase,0.03113573,3097,4
+17741,P51841,GUCY2F,Retinal guanylyl cyclase 2,Tbio,Kinase,0.03634576,1108,0
+17747,Q96GX5,MASTL,Serine/threonine-protein kinase greatwall,Tbio,Kinase,0.01266037,879,2
+18138,Q01415,GALK2,N-acetylgalactosamine kinase,Tbio,Kinase,0.06382824,458,2
+18237,Q8IV42,PSTK,L-seryl-tRNA(Sec) kinase,Tbio,Kinase,0.0280647,348,0
+19090,Q8IY84,NIM1K,Serine/threonine-protein kinase NIM1,Tbio,Kinase,0.03931684,436,0
+19184,Q9NWW6,NMRK1,Nicotinamide riboside kinase 1,Tbio,Kinase,0.04761376,199,7
+19279,P27144,AK4,"Adenylate kinase 4, mitochondrial",Tbio,Kinase,0.00977619,223,3
+19368,O60229,KALRN,Kalirin,Tbio,Kinase,0.01111401,2986,13
+19478,P23919,DTYMK,Thymidylate kinase,Tbio,Kinase,0.00746576,212,21
+20192,O95544,NADK,NAD kinase,Tbio,Kinase,0.02812925,446,5
+20223,O00746,NME4,"Nucleoside diphosphate kinase, mitochondrial",Tbio,Kinase,0.03735196,187,1
+20235,Q9UJ70,NAGK,N-acetyl-D-glucosamine kinase,Tbio,Kinase,0.01603908,344,2
+20315,O75414,NME6,Nucleoside diphosphate kinase 6,Tbio,Kinase,0.12087274,186,0
