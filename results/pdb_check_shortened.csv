@@ -1,0 +1,58 @@
+id,UniProt,Symbol,Name,Target Development Level,IDG Family,Novelty,status,length,is_protein_kinase,kinase_domains,n_pdb,kd_max_cov,n_pdb_kd,best_pdb_kd,kd_structure
+423,Q8NEV1,CSNK2A3,Casein kinase II subunit alpha 3,Tdark,Kinase,0.93035065,ok,391.0,True,Protein kinase:39-324,0.0,0.0,0.0,,False
+1058,Q9HBU6,ETNK1,Ethanolamine kinase 1,Tbio,Kinase,0.04817798,ok,452.0,False,,0.0,,,,False
+1075,Q9NVF9,ETNK2,Ethanolamine kinase 2,Tbio,Kinase,0.13225627,ok,386.0,False,,0.0,,,,False
+2274,Q5MAI5,CDKL4,Cyclin-dependent kinase-like 4,Tdark,Kinase,1.22012755,ok,379.0,True,Protein kinase:4-286,0.0,0.0,0.0,,False
+2941,Q8IZL9,CDK20,Cyclin-dependent kinase 20,Tbio,Kinase,0.01176977,ok,346.0,True,Protein kinase:4-288,0.0,0.0,0.0,,False
+3366,Q7Z7A4,PXK,PX domain-containing protein kinase-like protein,Tbio,Kinase,0.02316511,ok,578.0,True,Protein kinase:88-481,0.0,0.0,0.0,,False
+3963,P21108,PRPS1L1,Ribose-phosphate pyrophosphokinase 3,Tdark,Kinase,0.02527534,ok,318.0,False,,0.0,,,,False
+4513,P0C263,SBK2,Serine/threonine-protein kinase SBK2,Tdark,Kinase,0.27466707,ok,348.0,True,Protein kinase:62-330,0.0,0.0,0.0,,False
+4779,Q9Y6S9,RPS6KL1,Ribosomal protein S6 kinase-like 1,Tdark,Kinase,1.17416149,ok,549.0,True,Protein kinase:145-539,0.0,0.0,0.0,,False
+5018,Q86UX6,STK32C,Serine/threonine-protein kinase 32C,Tbio,Kinase,0.08325472,ok,486.0,True,Protein kinase:93-353,0.0,0.0,0.0,,False
+5174,Q9C0K7,STRADB,STE20-related kinase adapter protein beta,Tbio,Kinase,0.03532206,ok,418.0,True,Protein kinase:58-369,0.0,0.0,0.0,,False
+5571,Q9UHH9,IP6K2,Inositol hexakisphosphate kinase 2,Tbio,Kinase,0.05004446,ok,426.0,False,,0.0,,,,False
+5605,Q96PC2,IP6K3,Inositol hexakisphosphate kinase 3,Tbio,Kinase,0.13072912,ok,410.0,False,,0.0,,,,False
+6601,Q14296,FASTK,Fas-activated serine/threonine kinase,Tbio,Kinase,0.01935506,ok,549.0,True,,0.0,,,,False
+6624,Q96C11,FGGY,FGGY carbohydrate kinase domain-containing protein,Tbio,Kinase,0.05162577,ok,551.0,False,,0.0,,,,False
+6915,Q96MA6,AK8,Adenylate kinase 8,Tbio,Kinase,0.05983262,ok,479.0,False,,0.0,,,,False
+7541,Q9BXA6,TSSK6,Testis-specific serine/threonine-protein kinase 6,Tbio,Kinase,0.01684267,ok,273.0,True,Protein kinase:12-267,0.0,0.0,0.0,,False
+7591,Q6SA08,TSSK4,Testis-specific serine/threonine-protein kinase 4,Tbio,Kinase,0.14893178,ok,328.0,True,Protein kinase:25-293,0.0,0.0,0.0,,False
+9485,Q9H5K3,POMK,Protein O-mannose kinase,Tbio,Kinase,0.09340344,ok,350.0,True,Protein kinase:81-350,0.0,0.0,0.0,,False
+9526,Q9UHJ6,SHPK,Sedoheptulokinase,Tbio,Kinase,0.16166855,ok,478.0,False,,0.0,,,,False
+9870,Q504Y2,PKDCC,Extracellular tyrosine-protein kinase PKDCC,Tbio,Kinase,0.02347112,ok,493.0,True,Protein kinase:138-493,0.0,0.0,0.0,,False
+10111,O14986,PIP5K1B,Phosphatidylinositol 4-phosphate 5-kinase type-1 beta,Tbio,Kinase,0.05013433,ok,540.0,False,,0.0,,,,False
+10394,Q8N165,PDIK1L,Serine/threonine-protein kinase PDIK1L,Tdark,Kinase,0.4630487,ok,341.0,True,Protein kinase:8-334,0.0,0.0,0.0,,False
+10478,P07205,PGK2,Phosphoglycerate kinase 2,Tbio,Kinase,0.00832045,ok,417.0,False,,0.0,,,,False
+10748,Q99755,PIP5K1A,Phosphatidylinositol 4-phosphate 5-kinase type-1 alpha,Tbio,Kinase,0.05039085,ok,562.0,False,,0.0,,,,False
+10754,Q496M5,PLK5,Inactive serine/threonine-protein kinase PLK5,Tbio,Kinase,0.14570331,ok,336.0,True,Protein kinase; truncated:1-65,0.0,0.0,0.0,,False
+11217,P11801,PSKH1,Serine/threonine-protein kinase H1,Tbio,Kinase,0.20577182,ok,424.0,True,Protein kinase:98-355,0.0,0.0,0.0,,False
+11336,Q96QS6,PSKH2,Serine/threonine-protein kinase H2,Tdark,Kinase,1.70921715,ok,385.0,True,Protein kinase:63-320,0.0,0.0,0.0,,False
+11607,Q9UQ07,MOK,MAPK/MAK/MRK overlapping kinase,Tbio,Kinase,0.0116106,ok,419.0,True,Protein kinase:4-285,0.0,0.0,0.0,,False
+11721,P00540,MOS,Proto-oncogene serine/threonine-protein kinase mos,Tbio,Kinase,0.05699356,ok,346.0,True,Protein kinase:60-341,0.0,0.0,0.0,,False
+12330,P51956,NEK3,Serine/threonine-protein kinase Nek3,Tbio,Kinase,0.09580866,ok,506.0,True,Protein kinase:4-257,0.0,0.0,0.0,,False
+12718,Q92551,IP6K1,Inositol hexakisphosphate kinase 1,Tbio,Kinase,0.03418032,ok,441.0,False,,0.0,,,,False
+12871,Q9NSY0,NRBP2,Nuclear receptor-binding protein 2,Tbio,Kinase,0.28776838,ok,501.0,True,Protein kinase:38-306,0.0,0.0,0.0,,False
+12872,Q9UHY1,NRBP1,Nuclear receptor-binding protein,Tbio,Kinase,0.05902656,ok,535.0,True,Protein kinase:68-327,0.0,0.0,0.0,,False
+13436,Q8NCB2,CAMKV,CaM kinase-like vesicle-associated protein,Tbio,Kinase,0.17794181,ok,501.0,True,Protein kinase:24-286,0.0,0.0,0.0,,False
+14066,Q5EBM0,CMPK2,"UMP-CMP kinase 2, mitochondrial",Tbio,Kinase,0.01285082,ok,449.0,False,,0.0,,,,False
+15203,Q9NWZ5,UCKL1,Uridine-cytidine kinase-like 1,Tbio,Kinase,0.18522799,ok,548.0,False,,0.0,,,,False
+15757,Q8NER5,ACVR1C,Activin receptor type-1C,Tbio,Kinase,0.01675672,ok,493.0,True,Protein kinase:195-485,0.0,0.0,0.0,,False
+15784,Q3MIX3,ADCK5,Uncharacterized aarF domain-containing protein kinase 5,Tdark,Kinase,1.05895812,ok,580.0,True,Protein kinase:179-419,0.0,0.0,0.0,,False
+15904,Q9BRR6,ADPGK,ADP-dependent glucokinase,Tbio,Kinase,0.0552414,ok,497.0,False,,0.0,,,,False
+16323,Q6J9G0,STYK1,Tyrosine-protein kinase STYK1,Tbio,Kinase,0.01337491,ok,422.0,True,Protein kinase:114-384,0.0,0.0,0.0,,False
+16469,Q8TAS1,UHMK1,Serine/threonine-protein kinase Kist,Tbio,Kinase,0.04117277,ok,419.0,True,Protein kinase:23-304,0.0,0.0,0.0,,False
+16580,Q96RU7,TRIB3,Tribbles homolog 3,Tbio,Kinase,0.00827893,ok,358.0,True,Protein kinase:68-316,0.0,0.0,0.0,,False
+17660,Q8IVS8,GLYCTK,Glycerate kinase,Tbio,Kinase,0.06383854,ok,523.0,False,,0.0,,,,False
+17794,P32189,GK,Glycerol kinase,Tbio,Kinase,0.00617547,ok,559.0,False,,0.0,,,,False
+17845,Q5T6J7,IDNK,Probable gluconokinase,Tbio,Kinase,0.07579524,ok,187.0,False,,0.0,,,,False
+18148,Q14410,GK2,Glycerol kinase 2,Tbio,Kinase,0.16461898,ok,553.0,False,,0.0,,,,False
+18149,Q14409,GK3P,Glycerol kinase 3,Tdark,Kinase,,ok,553.0,False,,0.0,,,,False
+18153,Q6ZS86,GK5,Putative glycerol kinase 5,Tbio,Kinase,0.06110952,ok,529.0,False,,0.0,,,,False
+18237,Q8IV42,PSTK,L-seryl-tRNA(Sec) kinase,Tbio,Kinase,0.0280647,ok,348.0,False,,0.0,,,,False
+19090,Q8IY84,NIM1K,Serine/threonine-protein kinase NIM1,Tbio,Kinase,0.03931684,ok,436.0,True,Protein kinase:74-325,0.0,0.0,0.0,,False
+19185,Q9NPI5,NMRK2,Nicotinamide riboside kinase 2,Tbio,Kinase,0.11112212,ok,230.0,False,,0.0,,,,False
+19200,Q8N752,CSNK1A1L,Casein kinase I isoform alpha-like,Tdark,Kinase,0.72324265,ok,337.0,True,Protein kinase:17-285,0.0,0.0,0.0,,False
+19456,Q9HA64,FN3KRP,Ketosamine-3-kinase,Tbio,Kinase,0.10259418,ok,309.0,False,,0.0,,,,False
+19480,P31152,MAPK4,Mitogen-activated protein kinase 4,Tbio,Kinase,0.0223868,ok,587.0,True,Protein kinase:20-312,0.0,0.0,0.0,,False
+20315,O75414,NME6,Nucleoside diphosphate kinase 6,Tbio,Kinase,0.12087274,ok,186.0,False,,0.0,,,,False
+20393,Q6A1A2,PDPK2P,Putative 3-phosphoinositide-dependent protein kinase 2,Tdark,Kinase,,ok,396.0,True,Protein kinase:55-315,0.0,0.0,0.0,,False
