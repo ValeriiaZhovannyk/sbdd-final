@@ -1,0 +1,319 @@
+# Structure-based drug design against an understudied human kinase
+
+Course project (Structure-Based Drug Design, KSE). A full SBDD pipeline run
+against a human protein kinase that has **no experimental structure of its
+kinase domain**: target selection from Pharos, AlphaFold3 co-folding with
+ATP + Mg<sup>2+</sup>, pocket detection, a virtual screen of an Enamine subset
+with AutoDock Vina, and affinity characterisation with PRODIGY-LIG.
+
+Report topic #2 is "Docking vs. Co-folding", which the co-folded ATP pose and
+the Vina redocked pose feed directly.
+
+---
+
+## Pipeline
+
+| # | Stage | Tool | Status |
+|---|---|---|---|
+| 0 | Target list | Pharos / IDG | done |
+| 1 | Structure & size filter | UniProt REST | done |
+| 2 | Catalytic competence | motif scan vs UniProt annotations | done |
+| 3 | Tiering & redundancy | pairwise alignment vs solved kinases | done |
+| 4 | Pre-AF3 sanity check | AlphaFold DB pLDDT | done |
+| 5 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **inputs ready, not submitted** |
+| 6 | Model QC | pocket pLDDT, ligand ipTM, clashes | not started |
+| 7 | Pocket detection | PrankWeb | not started |
+| 8 | Receptor/ligand prep | Meeko | not started |
+| 9 | Virtual screen + redock | AutoDock Vina | not started |
+| 10 | Affinity | PRODIGY-LIG | not started |
+
+Stages 6-10 are documented in `CLAUDE.md` (QC bars, prep conventions, docking
+commands, PrankWeb settings) from an earlier round and are reused as-is.
+
+---
+
+## Target selection
+
+Every stage writes a CSV to `results/` so each step is citable in the report.
+
+### Funnel
+
+| Stage | Criterion | Remaining |
+|---|---|---|
+| 0 | Pharos: `Target Development Level ∈ {Tdark, Tbio}`, `IDG Family = Kinase`, human | **186** (170 Tbio, 16 Tdark) |
+| 1a | UniProt entry still active | 184 (PRKY, NME2P1 deleted) |
+| 1b | Is a **protein** kinase | 98 (86 metabolic/lipid/small-molecule kinases dropped) |
+| 1c | No PDB entry covering the kinase domain | 69 (57 Tbio, **12 Tdark** — all 16 Tdark minus 2 deleted and 2 pseudogenes) |
+| 1d | Has a usable kinase-domain annotation | 67 (FASTK has none, PLK5's is truncated to 1-65) |
+| 2 | Intact ATP site (catalytically competent) | 39 |
+| 3a | < 60% identity to any solved human kinase | **26** |
+| 3b | Kinase domain ≤ 400 aa | 26 (cuts nothing — all 26 already qualify) |
+| 4 | AlphaFold DB pLDDT ≥ 80 at ATP-site residues | 26 (eliminated none; 22 of 26 checkable) |
+
+The 26 are the ones in tier `A_submit` below.
+
+Result: **26 candidates → 30 AlphaFold3 jobs** (4 proteins get a trimmed and a
+full-length construct).
+
+### Stage 0 — Pharos export
+
+Pharos query with two filters only: TDL in {Tdark, Tbio} and IDG Family =
+Kinase. Earlier rounds used extra filters (PANTHER class, GO ATP binding,
+glioblastoma disease association); those are **dropped**. The glioblastoma
+framing in particular was abandoned — Open Targets records no glioblastoma
+association for the genes it surfaced, so it was a filter, not a hypothesis.
+
+`data/raw/pharos/tdark_tbio_kinases/query_results.csv`
+
+### Stage 1 — Structure and size
+
+**1b, protein kinase.** Pharos's "IDG Family = Kinase" includes metabolic and
+small-molecule kinases (adenylate, phosphofructo-, nucleoside diphosphate,
+glycerol, pantothenate, inositol, lipid kinases). A target is kept only if
+UniProt gives it a `Protein kinase`, `Alpha-type protein kinase` or
+`Histidine kinase` domain, or tags it `KW-0723` / `KW-0829`. Pseudokinases are
+kept at this stage and judged in stage 2.
+
+**1c, kinase-domain structure.** `n_pdb == 0` is the **wrong test**. OBSCN has 25
+PDB entries and KALRN 13, all covering Ig / FN3 / DH / PH domains with nothing
+on the kinase domain. Instead, each PDB cross-reference's chain ranges are
+parsed from UniProt and an entry counts only if it covers **≥ 50%** of the
+annotated kinase domain (`MIN_COV`).
+
+> No Tdark kinase in the whole export has a kinase-domain structure.
+
+**Size.** The old `length <= 600` cap on the whole chain is replaced by a cap on
+the **kinase domain** (stage 3b), since the AF3 construct is the trimmed domain
+anyway. The chain cap wrongly excluded three Tdark kinases: STKLD1, RPS6KC1, NRK.
+
+### Stage 2 — Catalytic competence
+
+Screens out pseudokinases by locating the catalytic machinery inside the
+UniProt-annotated kinase domain and checking it against UniProt's annotated
+residues.
+
+An ATP site counts as intact when **all** of:
+
+- a **catalytic-loop Asp** is present, and for curated entries it *is* UniProt's
+  annotated `Active site`
+- a **DFG-type Asp** follows it 10-45 residues downstream
+- a **β3 Lys** or a **G-loop** is present, ≥ 50 / ≥ 60 residues upstream of the
+  catalytic loop
+
+Patterns (deliberately loose):
+
+| Element | Pattern | Functional residue |
+|---|---|---|
+| G-loop | `G.G..[GASV]` | — |
+| β3 Lys | `[VAILMYFCT]A[VILMACKG]K` | the K |
+| catalytic loop | `[HYFWCNRKQ].D` | the D |
+| DFG | `D[FLYWMIVC][GNASEKQD]` | the D |
+| APE | `[AS][PLSVIA]E` | the E |
+
+**Why the patterns are loose.** A naive `"HRD" in seq` test is worthless — it
+hits by chance outside the domain and misses real variants. Position matters,
+and so does leaving the middle residue free. Real catalytic loops in this set:
+
+| Variant | Targets |
+|---|---|
+| HLD | MOS, TRIO, KALRN, SPEG, OBSCN, ANKK1 |
+| HSD | AATK, LMTK2 |
+| HAD | UHMK1 |
+| YRD | SBK2 |
+| LLD | PKDCC |
+| HGD | STYK1, POMK, TRIB3 |
+
+Likewise DFG is often not DFG: DFN (STK32C), DWG (CSNK2A3), DLE (PDIK1L,
+KALRN), DLG (ACVR1C, AMHR2), DLN (LMTK2), DLD (PKDCC), DIK (OBSCN). And
+`YAMK` / `YAIK` / `FAMK` / `LALK` replace VAIK routinely.
+
+Two further rules learned the hard way:
+
+- **Search the whole domain, not a window.** Searching each motif in a tight
+  window after the previous one (`within=40`) false-negatives kinases with
+  insertions. It wrongly called MOS, UHMK1, STYK1 and SBK2 inactive. SBK2 is the
+  clearest case: the window scan locked onto a decoy HGD at 144 when the real
+  catalytic Asp is at 183.
+- **Spacing matters.** Without the ≥ 50 residue rule, a Lys *inside* the
+  catalytic loop gets mistaken for the β3 Lys (ADCK5).
+- **Missing annotation means "not curated", not "inactive"** — common for Tdark
+  entries. Uncurated targets are judged on motifs alone and never rejected for
+  lack of annotation.
+
+### Stage 3 — Redundancy with solved structures
+
+> "No PDB entry" is not the same as "no usable template".
+
+Each candidate's kinase domain is locally aligned (BLOSUM62, Biopython
+`PairwiseAligner`) against **all 355 human reviewed protein kinases that do have
+a PDB entry**. `ident_to_solved` is the identity to the closest one. Cut at
+**60%**.
+
+This is the stage that changes the target choice. The highest-novelty Tdark hits
+are retrogenes of solved kinases:
+
+| Target | Pharos Novelty | Identity to closest solved |
+|---|---|---|
+| PDPK2P | — | **99.6%** PDPK1 |
+| CSNK2A3 | 0.93 | **98.6%** CSNK2A1 |
+| CSNK1A1L | 0.72 | **92.6%** CSNK1A1 |
+| CDKL4 | 1.22 | 73.1% CDKL1 |
+
+Pharos ranks these as the most novel targets in the entire export, and the
+reason is circular: **a duplicated gene has no literature precisely because it
+is a duplicate.** AF3 would rebuild a known fold and the docking result would be
+predictable from the parent's structures.
+
+Also cut: MASTL (100% to the solved GWL construct), MAST2/3/4 (~90% to each
+other), WNK2/WNK4, ACVR1C (83.8% TGFBR1 — a weak choice despite being in the
+round-1 submission), MAP3K6 (79.9% MAP3K5), MAPK4 (75.1% MAPK6), STK32C (69.3%
+STK32A).
+
+### Stage 4 — Pre-AF3 sanity check
+
+**Not a filter — it eliminated nothing.** AlphaFold **DB** is EBI's database of
+precomputed AlphaFold2 monomer models; nothing is predicted here, the models are
+downloaded and pLDDT is read from the B-factor column. It is free and runs before
+any AF3 quota is spent: if the apo AF2 model is already poor at the ATP site, the
+AF3 co-fold probably will be too.
+
+Reported per construct: mean pLDDT over the construct and the kinase domain,
+pLDDT at the G-loop / β3 Lys / catalytic Asp / DFG / APE and at UniProt's ATP
+binding sites, and the length of any low-confidence run (< 70) at either
+terminus.
+
+This is **not** the AF3 QC in `CLAUDE.md` (pocket pLDDT within 4.5 Å of ATP,
+ligand ipTM, clashes) — that needs a co-folded ligand, which an apo model lacks.
+
+4 of 26 cannot be checked: TRIO, KALRN and SPEG have kinase domains beyond the
+end of their AFDB fragment, and OBSCN (7968 aa) has no AFDB model.
+
+---
+
+## Tiers
+
+`results/af3_candidates.csv`, 67 protein kinases with no kinase-domain structure.
+
+| Tier | n | Meaning |
+|---|---|---|
+| `A_submit` | **26** | passes everything |
+| `B_redundant_with_solved_homologue` | 13 | ≥ 60% identical to a solved kinase |
+| `C_degenerate_atp_site` | 5 | curated but no DFG-type Asp: WNK2, WNK4, STYK1, RPS6KL1, ADCK2 |
+| `C_uncurated_no_motifs` | 23 | established pseudokinases: SCYL1/2/3, NRBP1/2, CAMKV, TRIB3, STRADB, ALPK2/3, PSKH2, … |
+
+That tier C recovers the known pseudokinases independently is a check that the
+motif rules are behaving.
+
+---
+
+## Current AF3 job list
+
+`data/af3_inputs/alphafold_server_jobs_tierA.json` — 30 jobs, 26 proteins,
+9932 residues. Each job is one protein chain + `CCD_ATP` + 1 `MG`.
+
+Job naming: `SYMBOL_<start>-<end>_ATP_Mg`.
+
+**Construct rules**
+
+- Trim to the kinase domain ± **25** residues when the chain carries > 120
+  residues beyond the domain. Multidomain proteins and receptors must be trimmed
+  — extracellular and transmembrane regions are irrelevant to the ATP site and
+  hurt the model.
+- Also submit the **full-length** twin when the whole chain is ≤ 450 aa, so AF3
+  QC can show that trimming did not change the fold. This applies to PSKH1,
+  UHMK1, NIM1K and MOK, which is why 26 proteins give 30 jobs.
+- Manual overrides go in `CONSTRUCT_OVERRIDE`, citing the pLDDT check. NRK is
+  trimmed to 17-338 because its padded construct began with 16 residues below
+  pLDDT 70.
+
+**Validation before upload:** JSON parses, job names unique, every job has
+protein + ATP + Mg, no non-standard residues, and each trimmed sequence is
+exactly that slice of the full-length one.
+
+### Tdark candidates
+
+| Symbol | UniProt | Novelty | aa | ATP-site pLDDT | Closest solved |
+|---|---|---|---|---|---|
+| PDIK1L | Q8N165 | 0.46 | 341 | 87.7 | 27.8% STK33 |
+| SBK2 | P0C263 | 0.27 | 348 | 93.5 | 31.6% TNK1 |
+| NRK | Q7Z2Y5 | 0.18 | 1582 | 84.0 | 59.5% MINK1 |
+
+All three Tdark candidates in tier A. NRK is borderline on redundancy (59.5%)
+and its G-loop pLDDT is 67 — though an apo model is expected to get the G-loop
+wrong, since it is disordered until a nucleotide binds.
+
+### Most structurally distinct candidates
+
+PKDCC (14.9%), MOS (30.9%), UHMK1 (31.6%), SBK2 (31.6%), PDIK1L (27.8%).
+
+> **Caveat on ranking.** Pharos Novelty measures absence of literature, which is
+> exactly what made the retrogenes rank first. It is not a measure of target
+> quality. Pick the final target on biology plus `ident_to_solved`, not on
+> Novelty.
+
+---
+
+## Scripts and outputs
+
+Each script writes a CSV to `results/` and prints the table.
+
+| Script | Output |
+|---|---|
+| `scripts/check_kinase_domain_pdb.py` | `results/pdb_kinase_domain_check.csv` |
+| `scripts/select_af3_targets.py` | `results/af3_candidates.csv` |
+| `scripts/afdb_plddt_check.py` | `results/afdb_plddt_check.csv` |
+| `scripts/make_af3_inputs.py` | `data/af3_inputs/*.json`, `results/af3_jobs*.csv` |
+
+Superseded, kept for the audit trail: `results/pdb_check.csv`,
+`pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
+(the stage-1/2 outputs from the notebook, before the protein-kinase and
+domain-coverage fixes), and `data/af3_inputs/alphafold_server_jobs.json`
+(round 1) plus `alphafold_server_jobs_round2.json` (a 7-job subset of tier A).
+
+### Reproduce
+
+```bash
+uv sync
+uv run python scripts/check_kinase_domain_pdb.py
+uv run python scripts/select_af3_targets.py
+uv run python scripts/make_af3_inputs.py --all
+uv run python scripts/afdb_plddt_check.py
+```
+
+UniProt JSON and AlphaFold DB models are cached under `data/raw/uniprot_json/`
+and `data/structures/afdb/` (both gitignored, both refetched on demand), so
+reruns are offline and fast. The first run of `select_af3_targets.py` takes a
+few minutes: it aligns every candidate against 355 reference kinases.
+
+---
+
+## Known false negatives and gotchas
+
+- **MASTL** reads as having no kinase-domain structure (32% coverage). UniProt
+  gives its domain as 35-835 because of a large insert; the crystallised
+  construct has the insert removed, so both halves are solved. It is correctly
+  cut at stage 3 anyway, for 100% identity to GWL.
+- **PLK5** is annotated with a truncated kinase domain (1-65) and is not a usable
+  target.
+- **FASTK** has no kinase-domain annotation at all and probably should not be in
+  the export.
+- **PRKY** and **NME2P1** have deleted UniProt entries (O43930, O60361) and
+  cannot be checked.
+- **GK3P, PDPK2P, PRPS1L1, NME2P1** are pseudogenes or retrogenes.
+- **TRIO, KALRN, SPEG, OBSCN** are in the tier-A job file but were never
+  pLDDT-screened, and their ~305 aa constructs are cut from 2986-7968 aa chains,
+  so the trim is doing a lot of unverified work.
+
+## Environment
+
+`uv`-managed; `pyproject.toml`, `uv.lock` and `.python-version` are committed,
+`.venv/` is not. Add packages with `uv add`, never bare `pip install`, and
+restart the Jupyter kernel afterwards.
+
+Note that `uv sync` prunes anything the lockfile does not list, so every
+dependency must be declared — including `scipy`, which `meeko` imports but does
+not declare, and `ipykernel`, which `playground.ipynb` needs.
+
+See `CLAUDE.md` for the downstream conventions: AF3 model QC bars, receptor and
+ligand preparation, Vina commands and the positive control, PrankWeb settings,
+and the environment gotchas.

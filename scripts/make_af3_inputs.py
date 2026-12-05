@@ -22,8 +22,11 @@ CAND = ROOT / "results/af3_candidates.csv"
 CACHE = ROOT / "data/raw/uniprot_json"
 OUT = ROOT / "data/af3_inputs"
 
-# Shortlist: tier A, ranked by Tdark first then Pharos novelty, skipping targets
-# whose closest solved kinase is too similar to make the prediction interesting.
+# Default shortlist, used when --all is not given: the 3 Tdark candidates in tier A
+# plus the 3 highest-novelty Tbio ones. The size of 6 is arbitrary, chosen to fit an
+# AlphaFold Server daily quota, and Pharos Novelty is a weak ranking (it measures
+# absence of literature, which is what made the retrogenes rank first). Prefer
+# picking from results/af3_candidates.csv on biology plus ident_to_solved.
 KEEP = ["PDIK1L", "SBK2", "NRK", "PSKH1", "TSSK4", "NEK11"]
 
 PAD = 25            # residues either side of the UniProt kinase domain
@@ -63,19 +66,25 @@ def local_job(name: str, seq: str) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--format", choices=["server", "local"], default="server")
+    ap.add_argument("--all", action="store_true",
+                    help="every tier-A candidate instead of the KEEP shortlist")
+    ap.add_argument("--out", help="output filename stem")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(CAND).set_index("Symbol")
-    missing = [s for s in KEEP if s not in df.index]
+    keep = (df[df.tier == "A_submit"]
+            .sort_values(["TDL", "Novelty"], ascending=[True, False]).index.tolist()
+            if args.all else KEEP)
+    missing = [s for s in keep if s not in df.index]
     if missing:
         raise SystemExit(f"not in {CAND.name}: {missing}")
-    off_tier = [s for s in KEEP if not df.loc[s, "tier"].startswith("A")]
+    off_tier = [s for s in keep if not df.loc[s, "tier"].startswith("A")]
     if off_tier:
         print(f"warning: not tier A: {off_tier}")
 
     jobs, report = [], []
-    for sym in KEEP:
+    for sym in keep:
         r = df.loc[sym]
         full = sequence(r.UniProt)
         assert len(full) == r.length, f"{sym}: length mismatch"
@@ -108,11 +117,13 @@ def main():
                            "ident_to_solved": r.ident_to_solved,
                            "closest_solved": r.closest_solved})
 
+    stem = args.out or ("alphafold_server_jobs_tierA" if args.all
+                        else "alphafold_server_jobs_round2")
     names = [n for n, _ in jobs]
     assert len(names) == len(set(names)), "duplicate job names"
 
     if args.format == "server":
-        p = OUT / "alphafold_server_jobs_round2.json"
+        p = OUT / f"{stem}.json"
         p.write_text(json.dumps([server_job(n, s) for n, s in jobs], indent=2))
         print(f"wrote {len(jobs)} jobs -> {p}")
     else:
@@ -121,7 +132,8 @@ def main():
         print(f"wrote {len(jobs)} files -> {OUT}")
 
     rep = pd.DataFrame(report)
-    rep.to_csv(ROOT / "results/af3_jobs.csv", index=False)
+    rep.to_csv(ROOT / f"results/{stem.replace('alphafold_server_jobs', 'af3_jobs')}.csv",
+               index=False)
     pd.set_option("display.width", 200)
     print(rep.to_string(index=False))
     print(f"\ntotal residues to fold: {rep.aa.sum()}")
