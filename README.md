@@ -20,14 +20,15 @@ the Vina redocked pose feed directly.
 | 2 | Catalytic competence | motif scan vs UniProt annotations | done |
 | 3 | Tiering & redundancy | pairwise alignment vs solved kinases | done |
 | 4 | Pre-AF3 sanity check | AlphaFold DB pLDDT | done |
-| 5 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **inputs ready, not submitted** |
-| 6 | Model QC | pocket pLDDT, ligand ipTM, clashes | not started |
-| 7 | Pocket detection | PrankWeb | not started |
-| 8 | Receptor/ligand prep | Meeko | not started |
-| 9 | Virtual screen + redock | AutoDock Vina | not started |
-| 10 | Affinity | PRODIGY-LIG | not started |
+| 5 | Biology triage | manual curation vs `biology-filter.md` | done |
+| 6 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **6 jobs approved, not submitted** |
+| 7 | Model QC | pocket pLDDT, ligand ipTM, clashes | not started |
+| 8 | Pocket detection | PrankWeb | not started |
+| 9 | Receptor/ligand prep | Meeko | not started |
+| 10 | Virtual screen + redock | AutoDock Vina | not started |
+| 11 | Affinity | PRODIGY-LIG | not started |
 
-Stages 6-10 are documented in `CLAUDE.md` (QC bars, prep conventions, docking
+Stages 7-11 are documented in `CLAUDE.md` (QC bars, prep conventions, docking
 commands, PrankWeb settings) from an earlier round and are reused as-is.
 
 ---
@@ -49,11 +50,12 @@ Every stage writes a CSV to `results/` so each step is citable in the report.
 | 3a | < 60% identity to any solved human kinase | **26** |
 | 3b | Kinase domain ≤ 400 aa | 26 (cuts nothing — all 26 already qualify) |
 | 4 | AlphaFold DB pLDDT ≥ 80 at ATP-site residues | 26 (eliminated none; 22 of 26 checkable) |
+| 5 | Biology triage: tier 1 or 2 of `biology-filter.md` | **15** (11 dropped) |
 
 The 26 are the ones in tier `A_submit` below.
 
-Result: **26 candidates → 30 AlphaFold3 jobs** (4 proteins get a trimmed and a
-full-length construct).
+Result: **26 structurally valid candidates → 15 biologically valid → 19 AF3 jobs.**
+Stages 0-4 are mechanical and scripted; stage 5 is manual curation.
 
 ### Stage 0 — Pharos export
 
@@ -188,9 +190,82 @@ ligand ipTM, clashes) — that needs a co-folded ligand, which an apo model lack
 4 of 26 cannot be checked: TRIO, KALRN and SPEG have kinase domains beyond the
 end of their AFDB fragment, and OBSCN (7968 aa) has no AFDB model.
 
+### Stage 5 — Biology triage
+
+Everything up to here is sequence and structure. Stage 5 asks whether an
+**ATP-competitive inhibitor of this kinase would be a sensible thing to make**.
+The criteria are in `biology-filter.md`; `scripts/apply_biology_filter.py` is the
+record of applying them, with the tier and rationale for all 26 genes, and writes
+`results/af3_jobs_biology_filtered.csv`.
+
+**This stage is a manual curation, not a computation.** The script holds a
+hand-written table; rerunning it recomputes nothing. Evidence was checked against
+the published literature; rows that could not be confirmed say so rather than
+guessing.
+
+Criteria, applied in order:
+
+1. **Therapeutic directionality (hard gate).** An ATP-pocket inhibitor *reduces*
+   activity, so the disease must be driven by too much of it. Drop tumour
+   suppressors, negative regulators, loss-of-function Mendelian diseases, and
+   anything whose rationale needs agonism.
+2. **Catalytic / ATP-pocket dependency (hard gate).** Drop targets whose
+   disease-relevant function is a scaffolding role, a different domain on the
+   same protein, or requires a degrader or antibody instead.
+3. **Strength of evidence.** In vivo perturbation > cellular dependency >
+   expression correlation > GWAS proximity. A kinase sitting next to the real
+   causal gene is not a target.
+4. **Safety and essentiality.** Drop severe vital-organ LoF phenotypes
+   (cardiomyopathy, myopathy, deafness, neurodevelopmental defects). Favour
+   tissue-restricted expression.
+5. **Selectivity and whitespace.** Re-reads `ident_to_solved`; flags crowded
+   chemical space.
+6. **Tdark rule.** A Tdark kinase with no credible functional evidence goes to
+   tier 2 (*insufficient evidence*) — never tier 1 on invented biology, never
+   tier 3 merely for being understudied.
+
+| Tier | Genes | Jobs | Meaning |
+|---|---|---|---|
+| 1 — advance | **2** | 2 | clear inhibition rationale + functional evidence + safe pocket |
+| 2 — conditional hold | **13** | 17 | plausible but blocked by one major caveat |
+| 3 — drop | 11 | 11 | fails a hard gate |
+
+**Tier 1:** TSSK6, CDK20.
+
+**Tier 2:** PSKH1, TSSK4, NEK11, NEK3, TESK1, MOS, UHMK1, NIM1K, LMTK2, MOK,
+and the three Tdark candidates PDIK1L, SBK2, NRK.
+
+**Tier 3, with the gate each one fails:**
+
+| Gene | Fails on |
+|---|---|
+| MATK | Negative regulator — a CSK-family kinase that inactivates Src-family kinases, so inhibiting it *de-represses* oncogenic signalling |
+| AMHR2 | LoF disease (persistent Müllerian duct syndrome) and the rationale needs AMH **agonism**, not blockade |
+| TRIO | The uveal-melanoma driver is the **RhoGEF domain**; the kinase domain has no disease role |
+| KALRN | Same architecture as TRIO, unstudied kinase domain, GWAS-only associations |
+| ANKK1 | Textbook **GWAS bystander** — the Taq1A polymorphism lies in ANKK1 but acts on neighbouring *DRD2* |
+| STK36 | Homozygous LoF causes primary ciliary dyskinesia, and the GLI2 role is reported to be **non-catalytic** |
+| MYO3A | LoF causes nonsyndromic deafness DFNB30; function is motor/scaffold in stereocilia |
+| SPEG | LoF causes centronuclear myopathy with dilated cardiomyopathy — vital tissues |
+| OBSCN | Cancer-associated events are **truncations** (loss, not gain); degenerate DIK motif; 7968 aa |
+| MAP3K4 | Directionality genuinely ambiguous (the p38 arm is often tumour-suppressive); KO causes exencephaly |
+| PKDCC | Only human phenotype is LoF skeletal dysplasia — a real loss, since it is the most structurally distinct candidate at 14.9% identity |
+
+**What this stage costs.** It removes the targets the earlier stages liked most on
+structural grounds. PKDCC was the single most structurally novel kinase in the
+set and fails on biology. Conversely it keeps targets with unremarkable Pharos
+Novelty — CDK20 at 0.012 is near the bottom of the Novelty ranking and has the
+best in vivo evidence of any candidate. Another reason not to rank on Novelty.
+
+**Where the two filters disagree.** TSSK6 and CDK20 are both Tbio with low
+Novelty, so a Novelty-ranked shortlist would have missed both. All three Tdark
+candidates survive only as tier 2 — understudied kinases cannot clear an
+evidence bar by construction, which is the honest result, not a pipeline failure.
+
 ---
 
 ## Tiers
+
 
 `results/af3_candidates.csv`, 67 protein kinases with no kinase-domain structure.
 
@@ -208,8 +283,42 @@ motif rules are behaving.
 
 ## Current AF3 job list
 
-`data/af3_inputs/alphafold_server_jobs_tierA.json` — 30 jobs, 26 proteins,
-9932 residues. Each job is one protein chain + `CCD_ATP` + 1 `MG`.
+**Approved queue:** `data/af3_inputs/alphafold_server_jobs_biology.json` — 6 jobs,
+1928 residues. Built with `--queue biology --benchmark CDK2`. Each job is one
+protein chain + `CCD_ATP` + 1 `MG`.
+
+| Job | Role | Why |
+|---|---|---|
+| `TSSK6_1-273_ATP_Mg` | target | tier 1, contraception |
+| `CDK20_1-346_ATP_Mg` | target | tier 1, HCC |
+| `PDIK1L_1-341_ATP_Mg` | target | Tdark whitespace, most structurally distinct kept target (27.8%) |
+| `SBK2_1-348_ATP_Mg` | target | Tdark whitespace, best apo model (93.5) |
+| `NRK_17-338_ATP_Mg` | target | Tdark whitespace |
+| `CDK2_1-298_ATP_Mg` | **benchmark** | positive control, see below |
+
+### Why there is a benchmark job
+
+Every candidate was selected for having **no** experimental structure, so the
+queue by itself cannot say whether AF3 co-folding or Vina docking got the answer
+right — there is nothing to compare against. CDK2 is solved **with ATP + Mg<sup>2+</sup>**
+(PDB **1HCK**, 1.9 Å), so running it through the identical pipeline — co-fold,
+strip the ligand, PrankWeb, Vina redock — measures both methods against
+experiment. That is the comparison Report #2 (Docking vs. Co-folding) needs.
+It is also the closest solved relative of CDK20, the tier-1 oncology target.
+
+CDK2 is **not** a drug target here and carries `role = benchmark` in
+`results/af3_jobs_biology.csv`. Benchmarks are defined in `BENCHMARKS` in
+`scripts/make_af3_inputs.py` and read their kinase domain straight from UniProt,
+since they are not in the candidate CSV.
+
+This is allowed by criterion 5 of `biology-filter.md`, which permits tagging a
+target as a *Positive Control / Benchmark* for the AF3 + docking pipeline.
+
+### Superseded queues
+
+`alphafold_server_jobs_tierA.json` — 30 jobs, 26 proteins, 9932 residues; the
+structurally filtered set, **before** the biology triage. Useful as the audit
+trail of what stage 5 removed.
 
 Job naming: `SYMBOL_<start>-<end>_ATP_Mg`.
 
@@ -262,6 +371,7 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/check_kinase_domain_pdb.py` | `results/pdb_kinase_domain_check.csv` |
 | `scripts/select_af3_targets.py` | `results/af3_candidates.csv` |
 | `scripts/afdb_plddt_check.py` | `results/afdb_plddt_check.csv` |
+| `scripts/apply_biology_filter.py` | `results/af3_jobs_biology_filtered.csv` |
 | `scripts/make_af3_inputs.py` | `data/af3_inputs/*.json`, `results/af3_jobs*.csv` |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
@@ -278,6 +388,8 @@ uv run python scripts/check_kinase_domain_pdb.py
 uv run python scripts/select_af3_targets.py
 uv run python scripts/make_af3_inputs.py --all
 uv run python scripts/afdb_plddt_check.py
+uv run python scripts/apply_biology_filter.py
+uv run python scripts/make_af3_inputs.py --queue biology --benchmark CDK2
 ```
 
 UniProt JSON and AlphaFold DB models are cached under `data/raw/uniprot_json/`

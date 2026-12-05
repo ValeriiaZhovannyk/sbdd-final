@@ -9,7 +9,12 @@ residues each side, since the extra domains do not help the ATP site and hurt th
 model. Short single-domain proteins go in full length. Borderline cases get both,
 so the QC step can show that trimming did not change the fold.
 
-Usage:  uv run python scripts/make_af3_inputs.py [--format server|local]
+Positive controls (--benchmark) are not drug targets and are not in the candidate
+CSV: their kinase domain is read straight from UniProt and the same construct rules
+apply. They exist because every candidate was chosen for having no experimental
+structure, so the queue alone cannot measure whether AF3 or Vina got it right.
+
+Usage:  uv run python scripts/make_af3_inputs.py --queue biology --benchmark CDK2
 """
 import argparse
 import json
@@ -28,6 +33,24 @@ OUT = ROOT / "data/af3_inputs"
 # absence of literature, which is what made the retrogenes rank first). Prefer
 # picking from results/af3_candidates.csv on biology plus ident_to_solved.
 KEEP = ["PDIK1L", "SBK2", "NRK", "PSKH1", "TSSK4", "NEK11"]
+
+# Named queues. "biology" is the approved queue after the stage-5 triage: the two
+# tier-1 targets plus the three Tdark whitespace candidates.
+QUEUES = {
+    "biology": ["TSSK6", "CDK20", "PDIK1L", "SBK2", "NRK"],
+}
+
+# Positive controls, which are NOT drug targets and are not in af3_candidates.csv.
+# Every candidate was selected for having no experimental structure, so nothing in
+# the queue can say whether AF3 co-folding or Vina docking got the answer right.
+# A kinase solved WITH ATP + Mg2+ run through the identical pipeline supplies that
+# ground truth, which is the comparison Report #2 (Docking vs Co-folding) needs.
+# symbol -> (UniProt accession, reference PDB, why)
+BENCHMARKS = {
+    "CDK2": ("P24941", "1HCK",
+             "human CDK2 with ATP + Mg2+ at 1.9 A; also the closest solved relative "
+             "of the tier-1 oncology target CDK20"),
+}
 
 PAD = 25            # residues either side of the UniProt kinase domain
 # Manual construct overrides from results/afdb_plddt_check.csv, which reports the
@@ -68,6 +91,10 @@ def main():
     ap.add_argument("--format", choices=["server", "local"], default="server")
     ap.add_argument("--all", action="store_true",
                     help="every tier-A candidate instead of the KEEP shortlist")
+    ap.add_argument("--queue", choices=sorted(QUEUES),
+                    help=f"a named queue: {', '.join(sorted(QUEUES))}")
+    ap.add_argument("--benchmark", default="", metavar="SYM,SYM",
+                    help=f"positive controls to append: {', '.join(BENCHMARKS)}")
     ap.add_argument("--out", help="output filename stem")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -75,7 +102,7 @@ def main():
     df = pd.read_csv(CAND).set_index("Symbol")
     keep = (df[df.tier == "A_submit"]
             .sort_values(["TDL", "Novelty"], ascending=[True, False]).index.tolist()
-            if args.all else KEEP)
+            if args.all else QUEUES[args.queue] if args.queue else KEEP)
     missing = [s for s in keep if s not in df.index]
     if missing:
         raise SystemExit(f"not in {CAND.name}: {missing}")
@@ -83,9 +110,37 @@ def main():
     if off_tier:
         print(f"warning: not tier A: {off_tier}")
 
+    bench = [b for b in args.benchmark.split(",") if b]
+    unknown = [b for b in bench if b not in BENCHMARKS]
+    if unknown:
+        raise SystemExit(f"unknown benchmark(s): {unknown}; known: {list(BENCHMARKS)}")
+
     jobs, report = [], []
-    for sym in keep:
-        r = df.loc[sym]
+    for sym in keep + bench:
+        is_bench = sym in bench
+        if is_bench:
+            acc, ref_pdb, why = BENCHMARKS[sym]
+            j = json.loads((CACHE / f"{acc}.json").read_text())
+            dom = next(f for f in j.get("features", [])
+                       if f["type"] == "Domain"
+                       and "kinase" in f.get("description", "").lower())
+            act = [f["location"]["start"]["value"] for f in j.get("features", [])
+                   if f["type"] == "Active site"]
+            seq_full = j["sequence"]["value"]
+            dfg = next((p for p in range(act[0], act[0] + 45)
+                        if seq_full[p - 1] == "D" and seq_full[p:p + 2] == "FG"), None)
+            r = pd.Series({"UniProt": acc, "TDL": "benchmark", "Novelty": None,
+                           "length": j["sequence"]["length"],
+                           "kd_start": dom["location"]["start"]["value"],
+                           "kd_end": dom["location"]["end"]["value"],
+                           "cat_loop_seq": seq_full[act[0] - 3:act[0]] if act else None,
+                           "cat_loop": act[0] if act else None,
+                           "DFG_seq": "DFG" if dfg else None, "DFG": dfg,
+                           "ident_to_solved": 1.0, "closest_solved": f"self ({ref_pdb})"})
+            r["kd_len"] = r.kd_end - r.kd_start + 1
+        else:
+            r = df.loc[sym]
+            ref_pdb = why = None
         full = sequence(r.UniProt)
         assert len(full) == r.length, f"{sym}: length mismatch"
         st = max(1, int(r.kd_start) - PAD)
@@ -108,16 +163,20 @@ def main():
             assert seq == full[a - 1:b] and len(seq) == b - a + 1
             assert set(seq) <= set("ACDEFGHIKLMNPQRSTVWY"), f"{sym}: non-standard residue"
             jobs.append((name, seq))
-            report.append({"Symbol": sym, "TDL": r.TDL, "Novelty": r.Novelty,
+            report.append({"Symbol": sym, "role": "benchmark" if is_bench else "target",
+                           "ref_pdb": ref_pdb, "benchmark_note": why,
+                           "TDL": r.TDL, "Novelty": r.Novelty,
                            "job": name, "aa": len(seq),
                            "construct": "trimmed" if (a, b) != (1, len(full)) else "full",
                            "kd": f"{int(r.kd_start)}-{int(r.kd_end)}",
-                           "cat_loop": f"{r.cat_loop_seq}{int(r.cat_loop)}",
+                           "cat_loop": (f"{r.cat_loop_seq}{int(r.cat_loop)}"
+                                        if pd.notna(r.cat_loop) else None),
                            "DFG": f"{r.DFG_seq}{int(r.DFG)}" if pd.notna(r.DFG) else None,
                            "ident_to_solved": r.ident_to_solved,
                            "closest_solved": r.closest_solved})
 
     stem = args.out or ("alphafold_server_jobs_tierA" if args.all
+                        else f"alphafold_server_jobs_{args.queue}" if args.queue
                         else "alphafold_server_jobs_round2")
     names = [n for n, _ in jobs]
     assert len(names) == len(set(names)), "duplicate job names"

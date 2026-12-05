@@ -1,0 +1,7 @@
+Symbol,role,ref_pdb,benchmark_note,TDL,Novelty,job,aa,construct,kd,cat_loop,DFG,ident_to_solved,closest_solved
+TSSK6,target,,,Tbio,0.01684267,TSSK6_1-273_ATP_Mg,273,full,12-267,HRD135,DFG154,0.395,MARK4
+CDK20,target,,,Tbio,0.01176977,CDK20_1-346_ATP_Mg,346,full,4-288,HRD127,DFG145,0.467,CDK3
+PDIK1L,target,,,Tdark,0.4630487,PDIK1L_1-341_ATP_Mg,341,full,8-334,HRD164,DLE181,0.278,STK33
+SBK2,target,,,Tdark,0.27466707,SBK2_1-348_ATP_Mg,348,full,62-330,YRD183,DFG203,0.316,TNK1
+NRK,target,,,Tdark,0.18235756,NRK_17-338_ATP_Mg,322,trimmed,25-313,HRD177,DFG195,0.595,MINK1
+CDK2,benchmark,1HCK,human CDK2 with ATP + Mg2+ at 1.9 A; also the closest solved relative of the tier-1 oncology target CDK20,benchmark,,CDK2_1-298_ATP_Mg,298,full,4-286,HRD127,DFG145,1.0,self (1HCK)
