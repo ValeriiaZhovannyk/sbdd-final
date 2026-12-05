@@ -1,0 +1,131 @@
+"""Build AlphaFold3 job files for the selected targets (protein + ATP + Mg2+).
+
+Reads results/af3_candidates.csv (written by select_af3_targets.py) and emits
+either one combined AlphaFold Server file or one JSON per protein for local AF3.
+
+Constructs follow the convention that worked in the first round: proteins whose
+kinase domain is a small part of the chain are trimmed to the domain plus PAD
+residues each side, since the extra domains do not help the ATP site and hurt the
+model. Short single-domain proteins go in full length. Borderline cases get both,
+so the QC step can show that trimming did not change the fold.
+
+Usage:  uv run python scripts/make_af3_inputs.py [--format server|local]
+"""
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+CAND = ROOT / "results/af3_candidates.csv"
+CACHE = ROOT / "data/raw/uniprot_json"
+OUT = ROOT / "data/af3_inputs"
+
+# Shortlist: tier A, ranked by Tdark first then Pharos novelty, skipping targets
+# whose closest solved kinase is too similar to make the prediction interesting.
+KEEP = ["PDIK1L", "SBK2", "NRK", "PSKH1", "TSSK4", "NEK11"]
+
+PAD = 25            # residues either side of the UniProt kinase domain
+# Manual construct overrides from results/afdb_plddt_check.csv, which reports the
+# length of any low-confidence run at either terminus. NRK's padded construct
+# starts with 16 residues below pLDDT 70, so it starts at the domain instead.
+CONSTRUCT_OVERRIDE = {"NRK": (17, 338)}
+TRIM_IF_EXTRA = 120  # trim when the chain carries this much more than the domain
+BOTH_IF_UNDER = 450  # also submit full length when the whole chain is this short
+MG_COUNT = 1
+
+
+def sequence(acc: str) -> str:
+    return json.loads((CACHE / f"{acc}.json").read_text())["sequence"]["value"]
+
+
+def server_job(name: str, seq: str) -> dict:
+    return {
+        "name": name, "modelSeeds": [], "dialect": "alphafoldserver", "version": 1,
+        "sequences": [
+            {"proteinChain": {"sequence": seq, "count": 1}},
+            {"ligand": {"ligand": "CCD_ATP", "count": 1}},
+            {"ion": {"ion": "MG", "count": MG_COUNT}},
+        ],
+    }
+
+
+def local_job(name: str, seq: str) -> dict:
+    seqs = [{"protein": {"id": "A", "sequence": seq}},
+            {"ligand": {"id": "B", "ccdCodes": ["ATP"]}}]
+    for i in range(MG_COUNT):
+        seqs.append({"ligand": {"id": "CDEFG"[i], "ccdCodes": ["MG"]}})
+    return {"name": name, "modelSeeds": [1], "dialect": "alphafold3", "version": 1,
+            "sequences": seqs}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--format", choices=["server", "local"], default="server")
+    args = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    df = pd.read_csv(CAND).set_index("Symbol")
+    missing = [s for s in KEEP if s not in df.index]
+    if missing:
+        raise SystemExit(f"not in {CAND.name}: {missing}")
+    off_tier = [s for s in KEEP if not df.loc[s, "tier"].startswith("A")]
+    if off_tier:
+        print(f"warning: not tier A: {off_tier}")
+
+    jobs, report = [], []
+    for sym in KEEP:
+        r = df.loc[sym]
+        full = sequence(r.UniProt)
+        assert len(full) == r.length, f"{sym}: length mismatch"
+        st = max(1, int(r.kd_start) - PAD)
+        en = min(len(full), int(r.kd_end) + PAD)
+
+        variants = []
+        if sym in CONSTRUCT_OVERRIDE:
+            variants.append(CONSTRUCT_OVERRIDE[sym])
+        elif r.length - r.kd_len > TRIM_IF_EXTRA:
+            variants.append((st, en))
+            if r.length <= BOTH_IF_UNDER:
+                variants.append((1, len(full)))
+        else:
+            variants.append((1, len(full)))
+
+        for a, b in variants:
+            seq = full[a - 1:b]
+            name = f"{sym}_{a}-{b}_ATP_Mg"
+            # validation: the construct must be exactly that slice, standard residues
+            assert seq == full[a - 1:b] and len(seq) == b - a + 1
+            assert set(seq) <= set("ACDEFGHIKLMNPQRSTVWY"), f"{sym}: non-standard residue"
+            jobs.append((name, seq))
+            report.append({"Symbol": sym, "TDL": r.TDL, "Novelty": r.Novelty,
+                           "job": name, "aa": len(seq),
+                           "construct": "trimmed" if (a, b) != (1, len(full)) else "full",
+                           "kd": f"{int(r.kd_start)}-{int(r.kd_end)}",
+                           "cat_loop": f"{r.cat_loop_seq}{int(r.cat_loop)}",
+                           "DFG": f"{r.DFG_seq}{int(r.DFG)}" if pd.notna(r.DFG) else None,
+                           "ident_to_solved": r.ident_to_solved,
+                           "closest_solved": r.closest_solved})
+
+    names = [n for n, _ in jobs]
+    assert len(names) == len(set(names)), "duplicate job names"
+
+    if args.format == "server":
+        p = OUT / "alphafold_server_jobs_round2.json"
+        p.write_text(json.dumps([server_job(n, s) for n, s in jobs], indent=2))
+        print(f"wrote {len(jobs)} jobs -> {p}")
+    else:
+        for n, s in jobs:
+            (OUT / f"{n}.json").write_text(json.dumps(local_job(n, s), indent=2))
+        print(f"wrote {len(jobs)} files -> {OUT}")
+
+    rep = pd.DataFrame(report)
+    rep.to_csv(ROOT / "results/af3_jobs.csv", index=False)
+    pd.set_option("display.width", 200)
+    print(rep.to_string(index=False))
+    print(f"\ntotal residues to fold: {rep.aa.sum()}")
+
+
+if __name__ == "__main__":
+    main()

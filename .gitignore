@@ -65,3 +65,7 @@ vina_out/
 # the AF3 model of the target, the final docking poses, and summary tables
 !data/structures/
 !results/summary/
+
+# AlphaFold DB models are a re-downloadable cache (scripts/afdb_plddt_check.py
+# refetches them); data/structures/ itself stays un-ignored for the AF3 models
+data/structures/afdb/

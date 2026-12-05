@@ -1,0 +1,68 @@
+Symbol,UniProt,TDL,Novelty,length,kd_start,kd_end,kd_len,active_site,atp_site,curated,Gloop,VAIK,cat_loop,cat_loop_seq,DFG,DFG_seq,APE,cat_loop_annotated,VAIK_on_atp,n_motifs,ident_to_solved,closest_solved,n_pdb_other_domains,catalytic,tier
+PSKH1,P11801,Tbio,0.20577182,424.0,98,355,258,[218],"[104, 127]",True,105.0,127.0,218,HRD,239.0,DFG,267.0,True,True,5,0.504,KCC1D,0.0,True,A_submit
+TSSK4,Q6SA08,Tbio,0.14893178,328.0,25,293,269,[148],"[31, 54]",True,32.0,54.0,148,HRD,166.0,DFG,,True,True,4,0.39,MARK2,0.0,True,A_submit
+NEK11,Q8NG66,Tbio,0.12472538,645.0,29,287,259,[158],"[35, 61]",True,36.0,,158,HRD,175.0,DFG,202.0,True,False,4,0.402,NEK1,0.0,True,A_submit
+STK36,Q9NRP7,Tbio,0.0963277,1315.0,4,254,251,[125],"[10, 33]",True,11.0,33.0,125,HRD,143.0,DFG,170.0,True,True,5,0.398,ULK2,0.0,True,A_submit
+NEK3,P51956,Tbio,0.09580866,506.0,4,257,254,[127],"[10, 33]",True,11.0,33.0,127,HRD,145.0,DFG,,True,True,4,0.567,NEK1,0.0,True,A_submit
+TESK1,Q15569,Tbio,0.06769478,626.0,57,314,258,[175],"[63, 86]",True,64.0,,175,HRD,196.0,DFG,227.0,True,False,4,0.469,LIMK2,0.0,True,A_submit
+MOS,P00540,Tbio,0.05699356,346.0,60,341,282,[201],"[66, 87]",True,67.0,87.0,201,HLD,219.0,DFG,249.0,True,True,5,0.309,CSK,0.0,True,A_submit
+UHMK1,Q8TAS1,Tbio,0.04117277,419.0,23,304,282,[158],"[29, 54]",True,30.0,,158,HAD,177.0,DFG,201.0,True,False,4,0.316,CDK2,0.0,True,A_submit
+NIM1K,Q8IY84,Tbio,0.03931684,436.0,74,325,252,[196],"[80, 103]",True,81.0,103.0,196,HRD,214.0,DFG,240.0,True,True,5,0.472,MARK4,0.0,True,A_submit
+MYO3A,Q8NEV4,Tbio,0.0364819,1616.0,21,287,267,[150],"[27, 50]",True,28.0,50.0,150,HRD,168.0,DFG,195.0,True,True,5,0.566,MINK1,1.0,True,A_submit
+TRIO,O75962,Tbio,0.03113573,3097.0,2796,3052,257,[2915],"[2802, 2825]",True,2803.0,,2915,HLD,2936.0,DFG,2962.0,True,False,4,0.58,KALRN,4.0,True,A_submit
+PKDCC,Q504Y2,Tbio,0.02347112,493.0,138,493,356,[278],"[144, 166]",True,,166.0,278,LLD,295.0,DLD,,True,True,3,0.149,STK11,0.0,True,A_submit
+MAP3K4,Q9Y6R4,Tbio,0.02186397,1608.0,1343,1601,259,[1463],"[1349, 1372]",True,1350.0,1372.0,1463,HRD,1481.0,DFG,1512.0,True,True,5,0.417,M3K3,0.0,True,A_submit
+LMTK2,Q8IWU2,Tbio,0.02138451,1503.0,137,407,271,[265],"[143, 168]",True,144.0,,265,HSD,276.0,DLN,312.0,True,False,4,0.546,LMTK3,0.0,True,A_submit
+TSSK6,Q9BXA6,Tbio,0.01684267,273.0,12,267,256,[135],"[18, 41]",True,19.0,41.0,135,HRD,154.0,DFG,181.0,True,True,5,0.395,MARK4,0.0,True,A_submit
+SPEG,Q15772,Tbio,0.01666376,3267.0,1601,1854,254,"[1719, 3085]","[1607, 1630, 2972, 2995]",True,1608.0,1630.0,1719,HLD,1741.0,DFG,1767.0,True,True,5,0.453,OBSCN,1.0,True,A_submit
+CDK20,Q8IZL9,Tbio,0.01176977,346.0,4,288,285,[127],"[10, 33]",True,11.0,33.0,127,HRD,145.0,DFG,173.0,True,True,5,0.467,CDK3,0.0,True,A_submit
+OBSCN,Q5VST9,Tbio,0.01173699,7968.0,6468,6721,254,"[6587, 7791]","[6474, 6497, 7678, 7701]",True,6475.0,6497.0,6587,HLD,6602.0,DIK,6628.0,True,True,5,0.453,SPEG,25.0,True,A_submit
+MOK,Q9UQ07,Tbio,0.0116106,419.0,4,285,282,[128],"[10, 33]",True,11.0,33.0,128,HRD,145.0,DFG,171.0,True,True,5,0.376,CDKL1,0.0,True,A_submit
+KALRN,O60229,Tbio,0.01111401,2986.0,2684,2938,255,[2803],"[2690, 2713]",True,2691.0,2713.0,2803,HLD,2824.0,DLE,2850.0,True,True,5,0.58,TRIO,13.0,True,A_submit
+ANKK1,Q8NFD2,Tbio,0.00561173,765.0,22,289,268,[145],"[28, 51]",True,,51.0,145,HLD,163.0,DFG,,True,True,3,0.414,RIPK2,0.0,True,A_submit
+AMHR2,Q16671,Tbio,0.00479939,573.0,203,518,316,[333],"[209, 230]",True,,230.0,333,HRD,351.0,DLG,390.0,True,True,4,0.411,BMPR2,1.0,True,A_submit
+MATK,P42679,Tbio,0.00068411,507.0,235,482,248,[352],"[241, 262]",True,242.0,262.0,352,HRD,370.0,DFG,394.0,True,True,5,0.589,CSK,3.0,True,A_submit
+PDIK1L,Q8N165,Tdark,0.4630487,341.0,8,334,327,[164],"[14, 37]",True,15.0,37.0,164,HRD,181.0,DLE,228.0,True,True,5,0.278,STK33,0.0,True,A_submit
+SBK2,P0C263,Tdark,0.27466707,348.0,62,330,269,[183],"[68, 91]",True,69.0,91.0,183,YRD,203.0,DFG,227.0,True,True,5,0.316,TNK1,0.0,True,A_submit
+NRK,Q7Z2Y5,Tdark,0.18235756,1582.0,25,313,289,[177],"[31, 54]",True,32.0,54.0,177,HRD,195.0,DFG,222.0,True,True,5,0.595,MINK1,0.0,True,A_submit
+MAST4,O15021,Tbio,0.17173233,2623.0,570,843,274,[693],"[576, 599]",True,,599.0,693,HRD,711.0,DFG,753.0,True,True,4,0.912,MAST2,1.0,True,B_redundant_with_solved_homologue
+MAST3,O60307,Tbio,0.14100005,1309.0,367,640,274,[490],"[373, 396]",True,,396.0,490,HRD,508.0,DFG,550.0,True,True,4,0.898,MAST4,2.0,True,B_redundant_with_solved_homologue
+STK32C,Q86UX6,Tbio,0.08325472,486.0,93,353,261,[216],"[99, 122]",True,100.0,122.0,216,HRD,234.0,DFN,260.0,True,True,5,0.693,ST32A,0.0,True,B_redundant_with_solved_homologue
+MAP3K6,O95382,Tbio,0.03743265,1288.0,648,906,259,[771],"[654, 677]",True,655.0,677.0,771,HRD,790.0,DFG,817.0,True,True,5,0.799,M3K5,0.0,True,B_redundant_with_solved_homologue
+MAST2,Q6P0Q8,Tbio,0.02978977,1798.0,512,785,274,[635],"[518, 541]",True,,541.0,635,HRD,653.0,DFG,695.0,True,True,4,0.912,MAST4,2.0,True,B_redundant_with_solved_homologue
+AATK,Q6ZMQ8,Tbio,0.02473694,1374.0,125,395,271,[253],"[131, 156]",True,132.0,,253,HSD,271.0,DYG,300.0,True,False,4,0.605,LMTK3,0.0,True,B_redundant_with_solved_homologue
+MAPK4,P31152,Tbio,0.0223868,587.0,20,312,293,[149],"[26, 49]",True,27.0,49.0,149,HRD,168.0,DFG,,True,True,4,0.751,MK06,0.0,True,B_redundant_with_solved_homologue
+ACVR1C,Q8NER5,Tbio,0.01675672,493.0,195,485,291,[323],"[201, 222]",True,202.0,222.0,323,HRD,341.0,DLG,372.0,True,True,5,0.838,TGFR1,0.0,True,B_redundant_with_solved_homologue
+MASTL,Q96GX5,Tbio,0.01266037,879.0,35,835,801,[156],"[41, 62]",True,,62.0,156,HRD,174.0,DFG,314.0,True,True,4,1.0,GWL,2.0,True,B_redundant_with_solved_homologue
+CDKL4,Q5MAI5,Tdark,1.22012755,379.0,4,286,283,[126],"[10, 33]",True,11.0,33.0,126,HRD,144.0,DFG,170.0,True,True,5,0.731,CDKL1,0.0,True,B_redundant_with_solved_homologue
+CSNK2A3,Q8NEV1,Tdark,0.93035065,391.0,39,324,286,[156],"[45, 68]",True,46.0,,156,HRD,175.0,DWG,296.0,True,False,4,0.986,CSK21,0.0,True,B_redundant_with_solved_homologue
+CSNK1A1L,Q8N752,Tdark,0.72324265,337.0,17,285,269,[136],"[23, 46]",True,24.0,46.0,136,HRD,157.0,DFG,,True,True,4,0.926,KC1A,0.0,True,B_redundant_with_solved_homologue
+PDPK2P,Q6A1A2,Tdark,,396.0,55,315,261,[178],"[65, 84, 133, 139, 182, 196]",True,62.0,84.0,178,HRD,196.0,DFG,206.0,True,True,5,0.996,PDPK1,0.0,True,B_redundant_with_solved_homologue
+ADCK2,Q7Z695,Tbio,0.13237052,626.0,200,618,419,[445],"[206, 311]",True,207.0,311.0,445,HAD,,,,True,True,3,0.107,KPCD2,0.0,False,C_degenerate_atp_site
+WNK2,Q9Y3S1,Tbio,0.05450998,2297.0,195,453,259,[342],"[205, 275, 325]",True,,,342,IGD,,,,True,False,1,0.911,WNK3,2.0,False,C_degenerate_atp_site
+STYK1,Q6J9G0,Tbio,0.01337491,422.0,114,384,271,[251],"[120, 147]",True,,,251,HGD,,,,True,False,1,0.343,CSK,0.0,False,C_degenerate_atp_site
+WNK4,Q96J92,Tbio,0.00795905,1243.0,174,432,259,[321],"[184, 254, 304]",True,,,321,IGD,,,,True,False,1,0.842,WNK1,3.0,False,C_degenerate_atp_site
+RPS6KL1,Q9Y6S9,Tdark,1.17416149,549.0,145,539,395,[412],"[151, 177]",True,,,412,CRD,,,,True,False,1,0.165,KS6A3,0.0,False,C_degenerate_atp_site
+SCYL2,Q6P3W7,Tbio,0.30794728,929.0,32,327,296,[],[],False,,,273,KQD,,,,False,False,1,0.257,AURKA,0.0,False,C_uncurated_no_motifs
+NRBP2,Q9NSY0,Tbio,0.28776838,501.0,38,306,269,[],[],False,,,76,FGD,,,,False,False,1,0.309,WNK3,0.0,False,C_uncurated_no_motifs
+CAMKV,Q8NCB2,Tbio,0.17794181,501.0,24,286,263,[],[],False,,,233,NHD,244.0,DYE,,False,False,2,0.475,KCC1A,0.0,False,C_uncurated_no_motifs
+SCYL3,Q8IZE3,Tbio,0.13735583,742.0,2,245,244,[],[],False,,,48,NED,,,,False,False,1,0.23,PLK3,0.0,False,C_uncurated_no_motifs
+STK31,Q9BXU1,Tbio,0.12405945,1019.0,710,1019,310,[],"[716, 737]",False,,,849,KAD,872.0,DFD,898.0,False,False,3,0.184,MKNK2,0.0,False,C_uncurated_no_motifs
+POMK,Q9H5K3,Tbio,0.09340344,350.0,81,350,270,[],[],False,,,252,HGD,287.0,DIS,,False,False,2,0.233,LYN,0.0,False,C_uncurated_no_motifs
+TBCK,Q8TEA7,Tbio,0.08568145,893.0,1,273,273,[],[],False,,,186,KSD,208.0,DIS,,False,False,2,0.278,CDK6,0.0,False,C_uncurated_no_motifs
+TEX14,Q8IWB6,Tbio,0.08515917,1497.0,227,518,292,[],"[233, 273]",False,,,486,YYD,513.0,DLK,,False,False,2,0.236,M3K21,2.0,False,C_uncurated_no_motifs
+EPHA10,Q5JZY3,Tbio,0.06416708,1008.0,645,900,256,[],[],False,,,702,QFD,,,,False,False,1,0.59,EPHA7,0.0,False,C_uncurated_no_motifs
+NRBP1,Q9UHY1,Tbio,0.05902656,535.0,68,327,260,[],[],False,,,138,WAD,,,,False,False,1,0.342,WNK3,0.0,False,C_uncurated_no_motifs
+ALPK3,Q96L96,Tbio,0.04808875,1705.0,1390,1625,236,[],[],False,,,1400,WGD,,,,False,False,1,0.11,KGP2,0.0,False,C_uncurated_no_motifs
+ALPK2,Q86TB3,Tbio,0.0442897,2170.0,1901,2133,233,[],[],False,,,1903,KED,,,,False,False,1,0.219,EF2K,0.0,False,C_uncurated_no_motifs
+SCYL1,Q96KG9,Tbio,0.03774351,808.0,14,314,301,[],[],False,,,81,YID,,,,False,False,1,0.213,STK25,0.0,False,C_uncurated_no_motifs
+GUCY2F,P51841,Tbio,0.03634576,1108.0,532,812,281,[],[],False,,,615,FYD,639.0,DVK,716.0,False,False,3,0.32,TIE1,0.0,False,C_uncurated_no_motifs
+STRADB,Q9C0K7,Tbio,0.03532206,418.0,58,369,312,[],"[64, 89]",False,,,250,KSD,290.0,DIS,,False,False,2,0.321,OXSR1,0.0,False,C_uncurated_no_motifs
+PXK,Q7Z7A4,Tbio,0.02316511,578.0,88,481,394,[],[],False,,,120,FLD,154.0,DIG,473.0,False,False,3,0.226,SLK,0.0,False,C_uncurated_no_motifs
+IRAK2,O43187,Tbio,0.01496024,625.0,210,489,280,[],"[216, 237, 337]",False,,,223,FAD,,,,False,False,1,0.343,IRAK1,1.0,False,C_uncurated_no_motifs
+TRIB3,Q96RU7,Tbio,0.00827893,358.0,68,316,249,[],[],False,,,143,HGD,182.0,DLK,,False,False,2,0.301,PLK3,0.0,False,C_uncurated_no_motifs
+GUCY2D,Q02846,Tbio,0.00578343,1103.0,525,808,284,[],[],False,,,548,HLD,,,,False,False,1,0.285,TYK2,0.0,False,C_uncurated_no_motifs
+PSKH2,Q96QS6,Tdark,1.70921715,385.0,63,320,258,[],"[69, 92]",False,70.0,92.0,264,FDD,,,,False,True,3,0.477,KCC1D,0.0,False,C_uncurated_no_motifs
+ADCK5,Q3MIX3,Tdark,1.05895812,580.0,179,419,241,[],[],False,,,233,YID,267.0,DLK,,False,False,2,0.141,VRK1,0.0,False,C_uncurated_no_motifs
+STKLD1,Q8NE28,Tdark,0.80296405,680.0,28,297,270,[],"[34, 57]",False,,,152,HLD,175.0,DLS,205.0,False,False,3,0.296,MK10,0.0,False,C_uncurated_no_motifs
+RPS6KC1,Q96S38,Tdark,0.33998272,1066.0,794,1056,263,[],[],False,,,848,FTD,888.0,DLD,912.0,False,False,3,0.3,LATS1,0.0,False,C_uncurated_no_motifs
