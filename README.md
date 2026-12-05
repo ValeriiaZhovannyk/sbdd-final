@@ -21,7 +21,7 @@ the Vina redocked pose feed directly.
 | 3 | Tiering & redundancy | pairwise alignment vs solved kinases | done |
 | 4 | Pre-AF3 sanity check | AlphaFold DB pLDDT | done |
 | 5 | Biology triage | manual curation vs `biology-filter.md` | done |
-| 6 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **6 jobs approved, not submitted** |
+| 6 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **5 jobs approved, not submitted** |
 | 7 | Model QC | pocket pLDDT, ligand ipTM, clashes | not started |
 | 8 | Pocket detection | PrankWeb | not started |
 | 9 | Receptor/ligand prep | Meeko | not started |
@@ -283,8 +283,8 @@ motif rules are behaving.
 
 ## Current AF3 job list
 
-**Approved queue:** `data/af3_inputs/alphafold_server_jobs_biology.json` — 6 jobs,
-1928 residues. Built with `--queue biology --benchmark CDK2`. Each job is one
+**Approved queue:** `data/af3_inputs/alphafold_server_jobs_biology.json` — 5 jobs,
+1606 residues. Built with `--queue biology --benchmark CDK2`. Each job is one
 protein chain + `CCD_ATP` + 1 `MG`.
 
 | Job | Role | Why |
@@ -293,7 +293,12 @@ protein chain + `CCD_ATP` + 1 `MG`.
 | `CDK20_1-346_ATP_Mg` | target | tier 1, HCC |
 | `PDIK1L_1-341_ATP_Mg` | target | Tdark whitespace, most structurally distinct kept target (27.8%) |
 | `SBK2_1-348_ATP_Mg` | target | Tdark whitespace, best apo model (93.5) |
-| `NRK_17-338_ATP_Mg` | target | Tdark whitespace |
+
+NRK is the third Tdark gene in tier 2 and is **excluded on purpose**: 59.5%
+identity to MINK1 is barely inside the redundancy cut, it is the only
+`borderline` row in the pLDDT check (G-loop 67), and at 1582 aa it is the only
+one that would need a trim, which is unverified. All five jobs in the queue are
+full-length single-domain constructs, so no trim is assumed anywhere.
 | `CDK2_1-298_ATP_Mg` | **benchmark** | positive control, see below |
 
 ### Why there is a benchmark job

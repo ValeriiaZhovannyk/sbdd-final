@@ -104,32 +104,6 @@
     ]
   },
   {
-    "name": "NRK_17-338_ATP_Mg",
-    "modelSeeds": [],
-    "dialect": "alphafoldserver",
-    "version": 1,
-    "sequences": [
-      {
-        "proteinChain": {
-          "sequence": "HLPDPTGIFSLDKTIGLGTYGRIYLGLHEKTGAFTAVKVMNARKTPLPEIGRRVRVNKYQKSVGWRYSDEEEDLRTELNLLRKYSFHKNIVSFYGAFFKLSPPGQRHQLWMVMELCAAGSVTDVVRMTSNQSLKEDWIAYICREILQGLAHLHAHRVIHRDIKGQNVLLTHNAEVKLVDFGVSAQVSRTNGRRNSFIGTPYWMAPEVIDCDEDPRRSYDYRSDVWSVGITAIEMAEGAPPLCNLQPLEALFVILRESAPTVKSSGWSRKFHNFMEKCTIKNFLFRPTSANMLQHPFVRDIKNERHVVESLTRHLTGIIKKRQ",
-          "count": 1
-        }
-      },
-      {
-        "ligand": {
-          "ligand": "CCD_ATP",
-          "count": 1
-        }
-      },
-      {
-        "ion": {
-          "ion": "MG",
-          "count": 1
-        }
-      }
-    ]
-  },
-  {
     "name": "CDK2_1-298_ATP_Mg",
     "modelSeeds": [],
     "dialect": "alphafoldserver",

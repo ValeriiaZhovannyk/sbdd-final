@@ -35,9 +35,12 @@ OUT = ROOT / "data/af3_inputs"
 KEEP = ["PDIK1L", "SBK2", "NRK", "PSKH1", "TSSK4", "NEK11"]
 
 # Named queues. "biology" is the approved queue after the stage-5 triage: the two
-# tier-1 targets plus the three Tdark whitespace candidates.
+# tier-1 targets plus two Tdark whitespace candidates. NRK is the third Tdark gene
+# in tier 2 but is deliberately excluded: 59.5% identity to MINK1 is barely inside
+# the redundancy cut, it is the only "borderline" row in the pLDDT check (G-loop 67),
+# and at 1582 aa it is the only one needing an unverified trim.
 QUEUES = {
-    "biology": ["TSSK6", "CDK20", "PDIK1L", "SBK2", "NRK"],
+    "biology": ["TSSK6", "CDK20", "PDIK1L", "SBK2"],
 }
 
 # Positive controls, which are NOT drug targets and are not in af3_candidates.csv.
