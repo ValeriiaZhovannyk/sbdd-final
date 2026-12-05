@@ -293,13 +293,13 @@ protein chain + `CCD_ATP` + 1 `MG`.
 | `CDK20_1-346_ATP_Mg` | target | tier 1, HCC |
 | `PDIK1L_1-341_ATP_Mg` | target | Tdark whitespace, most structurally distinct kept target (27.8%) |
 | `SBK2_1-348_ATP_Mg` | target | Tdark whitespace, best apo model (93.5) |
+| `CDK2_1-298_ATP_Mg` | **benchmark** | positive control, see below |
 
 NRK is the third Tdark gene in tier 2 and is **excluded on purpose**: 59.5%
 identity to MINK1 is barely inside the redundancy cut, it is the only
 `borderline` row in the pLDDT check (G-loop 67), and at 1582 aa it is the only
 one that would need a trim, which is unverified. All five jobs in the queue are
 full-length single-domain constructs, so no trim is assumed anywhere.
-| `CDK2_1-298_ATP_Mg` | **benchmark** | positive control, see below |
 
 ### Why there is a benchmark job
 
