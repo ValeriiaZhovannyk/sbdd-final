@@ -4,11 +4,22 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "biopython>=1.88",
+    "gemmi>=0.7.0",
     "meeko>=0.8.0",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
     "prodigy-prot>=2.5.1",
     "rdkit>=2026.9.2",
     "requests>=2.34.2",
+    # meeko imports scipy.spatial but does not declare it
+    "scipy>=1.14",
     "vina>=1.2.7",
+]
+
+# Needed to run playground.ipynb in VS Code. Declared here because `uv sync`
+# prunes anything the lockfile does not list, which silently removes an
+# ad-hoc-installed kernel.
+[dependency-groups]
+dev = [
+    "ipykernel>=6.30.0",
 ]
