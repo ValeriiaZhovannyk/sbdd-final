@@ -86,8 +86,18 @@ def rescan(seq: str, st: int, en: int, active: list[int], atp: list[int]) -> dic
     curated = bool(active)
 
     def dfg_after(d):
+        """The metal-binding Asp downstream of the catalytic loop.
+
+        Taking the first pattern hit is wrong when a decoy sits between the
+        catalytic loop and the real motif: PDIK1L has DLE181 before its textbook
+        VA-DFG-LSK at 190, and the AF3 model shows Asp190, not Asp181, is the one
+        that coordinates Mg2+. So prefer a literal DFG when the window has one.
+        """
         ok = [x for x in dfg_all if HRD_DFG_MIN <= x - d <= HRD_DFG_MAX]
-        return ok[0] if ok else None
+        if not ok:
+            return None
+        exact = [x for x in ok if seq[x - 1:x + 2] == "DFG"]
+        return exact[0] if exact else ok[0]
 
     # catalytic-loop Asp
     cands = [a for a in active if st <= a <= en] if curated else find(P_CATLOOP, 2)

@@ -69,3 +69,10 @@ vina_out/
 # AlphaFold DB models are a re-downloadable cache (scripts/afdb_plddt_check.py
 # refetches them); data/structures/ itself stays un-ignored for the AF3 models
 data/structures/afdb/
+
+# AF3 job folders: keep the models and confidence summaries, drop the bulk
+# (MSAs, templates and the full_data PAE matrices) - all regenerable from the
+# zips in data/af3_outputs/, which are themselves gitignored as *.zip
+data/af3_models/*/msas/
+data/af3_models/*/templates/
+data/af3_models/*/*_full_data_*.json

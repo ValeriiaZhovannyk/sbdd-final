@@ -1,0 +1,6 @@
+job,role,ranking_score,ptm,iptm,atp_iptm,fraction_disordered,has_clash,plddt_protein_mean,plddt_atp_mean,pocket_plddt,pocket_atoms,n_hinge_hbonds,hinge_hbonds,vaik,lys_to_phosphate,cat_loop,dfg,dfg_asp_to_mg,pocket_pass,clash_pass,lys_pass,mg_pass,hinge_pass,failed_checks,n_failed,verdict
+TSSK6_1-273_ATP_Mg,target,0.91,0.87,0.92,0.66,0.0,0.0,86.0,82.7,86.0,56,2,N1-ALA93.N; N6-GLU91.O,LYS41,2.53,ASP135,ASP154,2.13,True,True,True,True,True,,0,pass
+CDK20_1-346_ATP_Mg,target,0.97,0.84,0.95,0.7,0.1,0.0,80.8,84.4,79.8,63,2,N1-MET84.N; N6-GLU82.O,LYS33,3.07,ASP127,ASP145,2.65,False,True,True,True,True,pocket,1,borderline
+PDIK1L_1-341_ATP_Mg,target,0.94,0.88,0.94,0.65,0.03,0.0,85.6,84.4,87.1,64,2,N1-CYS122.N; N6-ASP120.O,LYS37,2.86,ASP164,ASP190,1.91,True,True,True,True,True,,0,pass
+SBK2_1-348_ATP_Mg,target,1.0,0.88,0.96,0.79,0.1,0.0,89.2,92.3,89.8,75,2,N1-VAL140.N; N6-GLU138.O,LYS91,2.68,ASP183,ASP203,2.04,True,True,True,True,True,,0,pass
+CDK2_1-298_ATP_Mg,benchmark,0.96,0.95,0.96,0.78,0.0,0.0,94.2,92.7,94.1,66,2,N1-LEU83.N; N6-GLU81.O,LYS33,2.86,ASP127,ASP145,2.19,True,True,True,True,True,,0,pass
