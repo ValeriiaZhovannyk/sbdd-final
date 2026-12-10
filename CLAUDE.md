@@ -61,10 +61,13 @@ either. **Match job names and symbols exactly, never by prefix** — `"CDK2" in
 name` and `name.startswith("CDK2")` both match CDK20 and will silently compare
 the wrong protein. This has already produced one false validation failure.
 
-**Next step:** superpose the CDK2 co-folded model on PDB **1HCK** (CDK2 with
-ATP + Mg2+, 1.9 A) and measure the ATP RMSD. That is the ground truth for how
-far to trust the four unknown poses, and it is half of Report #2 before any
-docking happens. Then seed consistency across `model_0..4`, then receptor prep.
+The CDK2 benchmark has since been validated against PDB **1HCK** — see
+"Benchmark validation" below. Seed consistency across `model_0..4` came out of
+the same run.
+
+**Next step:** receptor prep (strip ATP/Mg2+, trim low-confidence termini,
+extract the ATP reference ligand, Meeko PDBQT + box), then the ATP redocking
+control, then pocket detection as the unbiased cross-check.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -332,6 +335,66 @@ Metrics that decided the first round:
 Judge the pocket, not the global scores: a long disordered tail tanks pTM
 without affecting the ATP site. That is why trimmed constructs won for both
 STK32C and NEK3 despite lower `ranking_score`.
+
+## Benchmark validation: CDK2 vs 1HCK
+
+`scripts/validate_cdk2_1hck.py` → `results/cdk2_1hck_validation.csv` and
+`data/structures/cdk2_model_0_on_1hck.cif` (model_0 in the crystal frame, for
+figures). The crystal is cached at `data/structures/pdb/1hck.cif`.
+
+1HCK and the AF3 construct share UniProt numbering exactly — both are P24941
+1-298, and 1HCK is missing only 37-40, a disordered loop — so 294 residues map
+one to one with no alignment. The script asserts the residue identities match
+rather than trusting the numbers.
+
+**Measured (2026-12-10), pocket frame, model_0: ATP RMSD 0.39 A.**
+
+| frame | CA RMSD | ATP | adenine | ribose | triphosphate | Mg2+ |
+|---|---|---|---|---|---|---|
+| global (294 CA) | 0.51 | 0.40 | 0.24 | 0.47 | 0.43 | 0.37 |
+| pocket (22 CA) | 0.33 | 0.39 | 0.23 | 0.48 | 0.42 | 0.36 |
+
+Seed consistency, ATP RMSD in the pocket frame: 0.39, 0.40, 0.47, 0.40, 0.40 for
+`model_0..4`. The pose is not a lucky seed.
+
+Contacts, model_0 against the crystal (A): ATP N1 to Leu83 N 3.27 vs 3.28,
+N6 to Glu81 O 2.84 vs 2.79, Lys33 NZ to phosphate 2.86 vs 2.91, Asp145 to Mg2+
+2.19 vs 2.10. The QC script's numbers were right.
+
+Conventions that matter here:
+
+- **Report two superposition frames.** Global fit answers "is the model usable",
+  pocket fit (residues within 4.5 A of the crystal ATP, same cut as `af3_qc.py`)
+  answers "is the binding mode right". Quote the pocket frame for the ligand, or
+  a shifted activation loop elsewhere leaks into a number meant to be about the
+  pose. Here they agree to 0.01 A, which is itself the finding.
+- **Split ATP into adenine / ribose / triphosphate.** The triphosphate is
+  solvent-exposed and chelates the Mg2+, so it moves first; a whole-molecule
+  number hides whether the recognition element is seated on the hinge. Same
+  reasoning as reading the Vina ATP control.
+- **Permute the equivalent terminal phosphate oxygens** ({O1A,O2A},
+  {O1B,O2B}, {O1G,O2G,O3G}) before taking the RMSD. O3A and O3B are bridging
+  and are *not* equivalent. Without this the RMSD is inflated by an arbitrary
+  naming choice. AF3 and the PDB happen to use identical CCD atom names and
+  order for ATP, so the atoms match by name.
+- **Expect two different ATP numbers, and know which is which.** Measuring
+  `cdk2_model_0_on_1hck.cif` against the crystal in a viewer, atom name to atom
+  name, gives **1.24 A**, not 0.39 — AF3 labels all six terminal phosphate
+  oxygens the other way round. It is a labelling difference, not a
+  displacement: the three P atoms agree to 0.29-0.41 A and the bridging O3A/O3B
+  to 0.56/0.16 A. The CSV carries both as `atp_rmsd_pocket` and
+  `atp_rmsd_pocket_namematched`. 0.39 is the one to report.
+
+**Caveats to state in the report, not to bury.** This is a recall test, not a
+blind prediction: 1HCK was deposited in 1996, long before AF3's training cutoff,
+and AlphaFold Server ran with `useStructureTemplate: true`, pulling four CDK2
+holo templates (6Q4G, 1OIT, 6GUE, 2IW8 — not 1HCK itself, and templates supply
+protein structure only, not the ligand). 0.39 A is therefore an upper bound on
+accuracy for the unknown targets. What makes it still transferable is that the
+four real targets were templated the same way, from homologous kinases with four
+hits each (TSSK6 2HAK/5ES1/2R0I/2QNJ, CDK20 1VYW/1AQ1/6Q4G/1W98, PDIK1L
+4MVF/3DFA, SBK2 4JG8/2WNT/4JG6/2QR7), so the benchmark is representative of the
+pipeline as actually run.
 
 ## Receptor and ligand preparation
 

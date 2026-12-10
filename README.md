@@ -319,6 +319,41 @@ since they are not in the candidate CSV.
 This is allowed by criterion 5 of `biology-filter.md`, which permits tagging a
 target as a *Positive Control / Benchmark* for the AF3 + docking pipeline.
 
+### What the benchmark returned
+
+`scripts/validate_cdk2_1hck.py` superposes the co-folded CDK2 model on 1HCK and
+measures the ATP RMSD. 1HCK and the construct share UniProt numbering exactly
+(both P24941 1-298; 1HCK is missing only the disordered 37-40), so 294 residues
+map one to one.
+
+| frame | CA RMSD | ATP | adenine | ribose | triphosphate | Mg<sup>2+</sup> |
+|---|---|---|---|---|---|---|
+| global, 294 CA | 0.51 | 0.40 | 0.24 | 0.47 | 0.43 | 0.37 |
+| pocket, 22 CA | 0.33 | **0.39** | 0.23 | 0.48 | 0.42 | 0.36 |
+
+All distances in Å, `model_0`, with the chemically equivalent terminal phosphate
+oxygens permuted to their best match. Matched atom name to atom name instead,
+the same pose reads 1.24 Å, because AF3 labels all six terminal oxygens the other
+way round; the three P atoms agree to 0.29–0.41 Å, so it is a labelling
+difference and not a displacement. Both numbers are in the CSV.
+
+The ligand number to quote is the pocket frame:
+**ATP RMSD 0.39 Å**, five times inside the 2 Å convention for a correct pose,
+and the two frames agree to 0.01 Å, so the fold is not being used to hide a
+misplaced ligand. Across the five seeds the pocket-frame ATP RMSD is 0.39, 0.40,
+0.47, 0.40, 0.40 Å — not a lucky seed. The contacts reproduce the crystal to
+within 0.1 Å (ATP N1–Leu83 N 3.27 vs 3.28; N6–Glu81 O 2.84 vs 2.79;
+Lys33 NZ–phosphate 2.86 vs 2.91; Asp145–Mg<sup>2+</sup> 2.19 vs 2.10).
+
+**This is a recall test, not a blind prediction.** 1HCK was deposited in 1996,
+well before AF3's training cutoff, and AlphaFold Server ran with structure
+templates enabled — four CDK2 holo entries were pulled (6Q4G, 1OIT, 6GUE, 2IW8;
+not 1HCK, and templates give protein structure only, not the ligand). 0.39 Å is
+therefore an upper bound on what to expect for the unsolved targets. It is still
+the right benchmark, because the four real targets were templated identically
+from homologous kinases, four hits each. What it licenses is the pipeline, not
+the four poses individually.
+
 ### Superseded queues
 
 `alphafold_server_jobs_tierA.json` — 30 jobs, 26 proteins, 9932 residues; the
@@ -378,6 +413,8 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/afdb_plddt_check.py` | `results/afdb_plddt_check.csv` |
 | `scripts/apply_biology_filter.py` | `results/af3_jobs_biology_filtered.csv` |
 | `scripts/make_af3_inputs.py` | `data/af3_inputs/*.json`, `results/af3_jobs*.csv` |
+| `scripts/af3_qc.py` | `results/af3_qc.csv` |
+| `scripts/validate_cdk2_1hck.py` | `results/cdk2_1hck_validation.csv`, `data/structures/cdk2_model_0_on_1hck.cif` |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
@@ -395,6 +432,16 @@ uv run python scripts/make_af3_inputs.py --all
 uv run python scripts/afdb_plddt_check.py
 uv run python scripts/apply_biology_filter.py
 uv run python scripts/make_af3_inputs.py --queue biology --benchmark CDK2
+uv run python scripts/af3_qc.py
+uv run python scripts/validate_cdk2_1hck.py
+```
+
+The last two need the AF3 outputs extracted from `data/af3_outputs/` into
+`data/af3_models/`. The validation also needs the crystal, which is cached at
+`data/structures/pdb/1hck.cif`; refetch it with
+
+```bash
+curl -o data/structures/pdb/1hck.cif https://files.rcsb.org/download/1HCK.cif
 ```
 
 UniProt JSON and AlphaFold DB models are cached under `data/raw/uniprot_json/`

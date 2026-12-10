@@ -1,0 +1,6 @@
+model,n_res_common,n_pocket_res,ca_rmsd_global,ca_n_global,atp_rmsd_global,adenine_rmsd_global,ribose_rmsd_global,phosphate_rmsd_global,atp_rmsd_global_namematched,mg_dist_global,ca_rmsd_pocket,ca_n_pocket,atp_rmsd_pocket,adenine_rmsd_pocket,ribose_rmsd_pocket,phosphate_rmsd_pocket,atp_rmsd_pocket_namematched,mg_dist_pocket,model_n1_to_leu83_n,model_n6_to_glu81_o,model_lys33_to_phosphate,model_asp145_to_mg,xtal_n1_to_leu83_n,xtal_n6_to_glu81_o,xtal_lys33_to_phosphate,xtal_asp145_to_mg
+model_0,294,22,0.51,294,0.4,0.24,0.47,0.43,1.24,0.37,0.33,22,0.39,0.23,0.48,0.42,1.24,0.36,3.27,2.84,2.86,2.19,3.28,2.79,2.91,2.1
+model_1,294,22,0.47,294,0.41,0.22,0.52,0.45,0.75,0.3,0.3,22,0.4,0.21,0.5,0.44,0.74,0.35,3.27,2.83,3.0,2.22,3.28,2.79,2.91,2.1
+model_2,294,22,0.46,294,0.52,0.17,0.72,0.54,1.03,0.43,0.26,22,0.47,0.17,0.64,0.48,1.0,0.43,3.25,2.83,2.97,2.17,3.28,2.79,2.91,2.1
+model_3,294,22,0.44,294,0.44,0.21,0.55,0.49,1.01,0.4,0.26,22,0.4,0.21,0.49,0.45,0.99,0.36,3.27,2.85,2.52,2.15,3.28,2.79,2.91,2.1
+model_4,294,22,0.4,294,0.45,0.21,0.56,0.51,1.0,0.38,0.27,22,0.4,0.18,0.51,0.44,0.98,0.34,3.26,2.83,3.01,2.17,3.28,2.79,2.91,2.1
