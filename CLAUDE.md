@@ -53,6 +53,14 @@ single-domain constructs, so no trim is assumed anywhere:
 | `SBK2_1-348_ATP_Mg` | target, Tdark whitespace | YRD183 | DFG203 |
 | `CDK2_1-298_ATP_Mg` | **benchmark**, not a drug target | HRD127 | DFG145 |
 
+**CDK2 and CDK20 are different proteins** and the queue holds both. `CDK2` is
+the benchmark (UniProt P24941, 298 aa, solved); `CDK20`/CCRK is the tier-1
+oncology target (Q8IZL9, 346 aa, unsolved). They share a catalytic loop position
+(HRD127) and a DFG position (DFG145), so those numbers do not disambiguate them
+either. **Match job names and symbols exactly, never by prefix** — `"CDK2" in
+name` and `name.startswith("CDK2")` both match CDK20 and will silently compare
+the wrong protein. This has already produced one false validation failure.
+
 **Next step:** superpose the CDK2 co-folded model on PDB **1HCK** (CDK2 with
 ATP + Mg2+, 1.9 A) and measure the ATP RMSD. That is the ground truth for how
 far to trust the four unknown poses, and it is half of Report #2 before any
@@ -376,6 +384,8 @@ The co-folded pose vs the Vina pose is the Report #2 comparison.
   binary from the AutoDock Vina GitHub releases, or conda-forge.
 - MDPI, Wiley and ChEMBL's REST API block scripted access from some networks.
 - AlphaFold Server has a daily job limit — check it before submitting a batch.
+- **Never match the kinase symbols by prefix.** `CDK2` is a prefix of `CDK20`,
+  and both are in the queue; see the warning under the approved-queue table.
 
 ## Pocket detection
 
