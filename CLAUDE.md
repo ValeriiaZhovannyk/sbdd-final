@@ -31,6 +31,36 @@ hypothesis.
 Everything downstream of selection (the scripts, the QC criteria, the gotchas)
 still applies and should be reused rather than rewritten.
 
+## Where the project stands (2026-12-10)
+
+Target selection is **finished**. AF3 has run on the approved queue and the
+models have passed QC. See `README.md` for the full write-up with the selection
+funnel; this file carries the conventions and the hard-won lessons.
+
+Selection funnel: 186 Pharos targets -> 184 active -> 98 protein kinases -> 69
+with no kinase-domain structure -> 67 with a usable domain annotation -> 39
+catalytically competent -> 26 under 60% identity to a solved kinase -> **15**
+biologically valid -> **5 approved AF3 jobs**.
+
+The approved queue (`--queue biology --benchmark CDK2`), all full-length
+single-domain constructs, so no trim is assumed anywhere:
+
+| Job | Role | Catalytic loop | DFG |
+|---|---|---|---|
+| `TSSK6_1-273_ATP_Mg` | target, tier 1 (contraception) | HRD135 | DFG154 |
+| `CDK20_1-346_ATP_Mg` | target, tier 1 (HCC) | HRD127 | DFG145 |
+| `PDIK1L_1-341_ATP_Mg` | target, Tdark whitespace | HRD164 | **DFG190** |
+| `SBK2_1-348_ATP_Mg` | target, Tdark whitespace | YRD183 | DFG203 |
+| `CDK2_1-298_ATP_Mg` | **benchmark**, not a drug target | HRD127 | DFG145 |
+
+**Next step:** superpose the CDK2 co-folded model on PDB **1HCK** (CDK2 with
+ATP + Mg2+, 1.9 A) and measure the ATP RMSD. That is the ground truth for how
+far to trust the four unknown poses, and it is half of Report #2 before any
+docking happens. Then seed consistency across `model_0..4`, then receptor prep.
+
+Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
+**out of scope** — they came from the superseded narrower selection.
+
 ## Repo conventions
 
 - Python environment is managed with **uv**. `pyproject.toml`, `uv.lock` and
@@ -38,8 +68,12 @@ still applies and should be reused rather than rewritten.
 - Run things with `uv run python ...` or activate `.venv` first.
 - Add packages with `uv add <pkg>`, never bare `pip install`. After adding a
   package, restart the Jupyter kernel — a running kernel does not see it.
-- Dependencies in use: pandas, numpy, requests, gemmi, rdkit, meeko.
-  Also needed eventually: a PRODIGY-LIG install.
+- Dependencies in use: pandas, numpy, requests, gemmi, rdkit, meeko, scipy,
+  biopython; ipykernel in the `dev` group. Also needed eventually: PRODIGY-LIG.
+- **`uv sync` prunes anything the lockfile does not list.** Everything must be
+  declared or it gets deleted: scipy is imported by `meeko.receptor_pdbqt` but
+  not declared by meeko, and without ipykernel declared, a sync kills the
+  notebook kernel.
 - VS Code: `.vscode/settings.json` sets the interpreter to `${workspaceFolder}/.venv/bin/python`
   and `jupyter.notebookFileRoot` to `${workspaceFolder}`, so **relative paths in
   notebooks resolve from the repo root**, not from the notebook's folder.
@@ -84,7 +118,9 @@ Caveats to carry forward:
 
 ### 2. Catalytic competence → `results/catalytic_check.csv`
 
-Screen out pseudokinases. The working script searches for kinase motifs
+**Superseded by step 3.** Kept for the audit trail and for the lessons at the
+end of this section; do not reuse its motif patterns or its windowed search.
+The notebook script searches for kinase motifs
 **inside the UniProt-annotated kinase domain**, allows the common variants, and
 cross-checks motif positions against UniProt's annotated residues:
 
@@ -165,19 +201,66 @@ Tiers: `A_submit` (26), `B_redundant_with_solved_homologue` (13),
 STYK1, RPS6KL1, ADCK2), `C_uncurated_no_motifs` (22, the established
 pseudokinases: SCYL1/2/3, NRBP1/2, CAMKV, TRIB3, STRADB, ALPK2/3, PSKH2 ...).
 
-### 4. Remaining filters
+### 4. Pre-AF3 sanity check → `results/afdb_plddt_check.csv`
 
-- Brain expression (Human Protein Atlas / GTEx), if the neuro framing is kept.
-- pLDDT at the ATP-site residues from the AlphaFold DB model (free, before
-  running AF3).
-- PrankWeb on the handful of survivors.
+`scripts/afdb_plddt_check.py`. AlphaFold **DB** is EBI's database of precomputed
+AlphaFold2 monomer models — nothing is predicted here, the models are downloaded
+and pLDDT is read from the B-factor column. Free, so it runs before any AF3
+quota is spent: a poor apo ATP site predicts a poor co-fold.
+
+It **eliminated nothing** and is a screen, not a filter. It is also not the AF3
+QC below, which needs a co-folded ligand an apo model does not have. It does
+report the length of any low-confidence run at either terminus, which is what
+flagged NRK's first 16 residues.
+
+Four of 26 cannot be checked: TRIO, KALRN and SPEG have kinase domains past the
+end of their AFDB fragment, and OBSCN (7968 aa) has no AFDB model.
+
+### 5. Biology triage → `results/af3_jobs_biology_filtered.csv`
+
+`scripts/apply_biology_filter.py`, criteria in `biology-filter.md`. Everything
+before this is sequence and structure; this asks whether an ATP-competitive
+inhibitor of the kinase would be a sensible thing to make. **It is a manual
+curation** — the script holds a hand-written table and recomputes nothing.
+
+26 genes -> tier 1 (2), tier 2 conditional (13), tier 3 drop (11).
+
+Lessons worth keeping:
+- The hard gates are directionality and catalytic dependency. Drop tumour
+  suppressors and negative regulators (MATK inactivates Src-family kinases, so
+  inhibiting it *de-represses* oncogenic signalling), anything needing agonism
+  (AMHR2), anything whose driver is a different domain (TRIO and KALRN are
+  RhoGEF-driven), and GWAS bystanders (ANKK1 sits next to the causal *DRD2*).
+- **This stage removes what the structural stages liked best.** PKDCC was the
+  single most structurally distinct kinase at 14.9% identity and still fails, on
+  loss-of-function skeletal dysplasia.
+- **And it promotes what Pharos Novelty buried.** CDK20 has near-bottom Novelty
+  and the best in vivo evidence of any candidate. Both tier-1 genes would have
+  been missed by a Novelty-ranked shortlist. Never rank on Novelty.
+- A Tdark kinase with no functional evidence goes to tier 2, never tier 1 on
+  invented biology and never tier 3 merely for being understudied.
+- Say "uncertain" rather than guessing. NIM1K's reported breast-cancer variant
+  association could not be confirmed and is flagged, not asserted.
 
 ## AlphaFold3 inputs
 
 `scripts/make_af3_inputs.py` reads `results/af3_candidates.csv`, applies the
-construct rules below and writes `results/af3_jobs.csv` plus the job file.
-Round-2 shortlist (`KEEP`): PDIK1L, SBK2, NRK (Tdark) and PSKH1, TSSK4, NEK11
-(highest-novelty tier-A Tbio) — 7 jobs, 2396 residues.
+construct rules below and writes `results/af3_jobs_<stem>.csv` plus the job file.
+
+```bash
+uv run python scripts/make_af3_inputs.py --queue biology --benchmark CDK2
+```
+
+`--queue biology` is the approved 5-job queue; `--all` emits every tier-A
+candidate (30 jobs) and is kept only as the audit trail of what stage 5 removed.
+`--benchmark` appends a positive control: benchmarks are **not** drug targets,
+are not in the candidate CSV, and read their kinase domain straight from UniProt.
+
+**Why a benchmark exists.** Every candidate was selected for having no
+experimental structure, so the queue alone cannot say whether AF3 co-folding or
+Vina docking got the answer right. CDK2 is solved with ATP + Mg2+ (1HCK, 1.9 A),
+which supplies that ground truth. Allowed by criterion 5 of `biology-filter.md`,
+which permits tagging a target as a Positive Control / Benchmark.
 
 Script builds either one combined AlphaFold Server file or one JSON per protein
 for local AF3. Each job = protein chain + `CCD_ATP` + 1 `MG`.
@@ -196,6 +279,32 @@ Conventions that worked:
   full-length one.
 
 ## AF3 model QC
+
+`scripts/af3_qc.py` → `results/af3_qc.csv`. Scores the five approved jobs; the
+round-1 models are out of scope. Extract the archives from `data/af3_outputs/`
+into `data/af3_models/` first — in git, the MSAs, templates and `full_data`
+PAE matrices are ignored and only the CIFs and confidence summaries are kept.
+
+**Measured (2026-12-10), model_0 of each job:**
+
+| Job | pocket pLDDT | ATP ipTM | clash | hinge H-bonds | Lys→P | DFG Asp→Mg | verdict |
+|---|---|---|---|---|---|---|---|
+| SBK2 | 89.8 | 0.79 | 0 | 2 | 2.68 | 2.04 | pass |
+| PDIK1L | 87.1 | 0.65 | 0 | 2 | 2.86 | 1.91 | pass |
+| TSSK6 | 86.0 | 0.66 | 0 | 2 | 2.53 | 2.13 | pass |
+| CDK2 (benchmark) | 94.1 | 0.78 | 0 | 2 | 2.86 | 2.19 | pass |
+| CDK20 | 79.8 | 0.70 | 0 | 2 | 3.07 | 2.65 | borderline |
+
+- **The benchmark validated the co-folding.** CDK2 reproduced the known contacts
+  exactly: N1 to Leu83 backbone N, N6 to Glu81 backbone O, Lys33 2.86 A from the
+  phosphates, Asp145 2.19 A from Mg2+. Independent evidence the method works here.
+- Every model places the same canonical adenine pair — N1 to a backbone N, N6 to
+  the backbone O two residues earlier — so no target has a scrambled pocket.
+- **CDK20 is borderline, not broken**: 79.8 against a bar of 80, with
+  `fraction_disordered` 0.10. Its catalytic geometry is fine. Re-judge the pocket
+  after trimming the disordered tail.
+- Report which checks failed, never a single coarse grade. A collapsed grade once
+  ranked CDK20 (0.2 below bar) worse than a model whose Mg2+ looked 31 A out.
 
 Read `*_summary_confidences_0.json` and `*_model_0.cif` from each job folder.
 Chain A = protein, B = ATP, C = MG. The CIF B-factor column holds **pLDDT**.
@@ -268,7 +377,7 @@ The co-folded pose vs the Vina pose is the Report #2 comparison.
 - MDPI, Wiley and ChEMBL's REST API block scripted access from some networks.
 - AlphaFold Server has a daily job limit — check it before submitting a batch.
 
-## PrankWeb settings
+## Pocket detection
 
 Input method **Custom structure** (not "AlphaFold structure", which fetches from
 AFDB by UniProt ID). Upload the apo PDB. Restrict to chains: `A`. Model:
@@ -280,6 +389,25 @@ the protein. It is slower because it builds an MSA.
 Success criterion: the top-ranked pocket overlaps the co-folded ATP position and
 the catalytic residues. If a surface groove outranks it, suspect a disordered
 region creating a false pocket.
+
+### What pocket detection is actually for here
+
+The co-folded ATP already defines the docking box (`--box_enveloping`), so pocket
+detection is **not** needed to dock. Its value is as an unbiased check: does a
+method that never saw the ligand rank the ATP site first? Say that in the report
+rather than implying the box came from the prediction.
+
+Three free tools, chosen 2026-12-10:
+
+| Tool | Use | Access |
+|---|---|---|
+| **P2Rank** CLI | primary; same engine as PrankWeb, local so it is scriptable and citable by version | `github.com/rdk/p2rank`, Java 17+ — **pin 2.5.1**, since the README documents 2.6 but only an alpha exists |
+| **fpocket** | orthogonal check; geometric (alpha spheres), not ML | open source, apt/conda |
+| **DoGSiteScorer** | druggability score 0-1, which P2Rank does not give | `proteins.plus`, free for academics |
+
+Agreement across a geometric, an ML and a druggability method is a far stronger
+claim than PrankWeb alone. Use the web server at `prankweb.cz` (now version 4)
+only if the conservation feature is wanted, which the CLI needs extra setup for.
 
 ## Writing style for this repo
 
