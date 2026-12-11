@@ -1,4 +1,4 @@
-"""Stage 12b: docking vs co-folding on the four unsolved targets — Report #2.
+"""Stage 12b: docking vs co-folding on the four unsolved targets.
 
 **This is not a validation and must not be written up as one.** These four
 targets were selected for having no experimental structure, so there is no

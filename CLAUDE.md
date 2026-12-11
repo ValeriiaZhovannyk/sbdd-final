@@ -4,8 +4,11 @@
 
 A structure-based drug design pipeline run end to end against an understudied
 human kinase that has no experimental structure. Course: Structure-Based Drug
-Design (KSE). Deliverables include a written report and a poster; course Report
-topic #2 is "Docking vs. Co-folding", which this pipeline feeds directly.
+Design (KSE). **The deliverable is the POSTER, and only the poster.** Course
+Report topic #2 ("Docking vs. Co-folding") was submitted long ago and is closed
+— do not treat it as pending work or as a reason to do anything. Its methods and
+framing are a useful *source* to reuse here, nothing more. When deciding what to
+do next, ask what the poster needs.
 
 Pipeline:
 
@@ -73,12 +76,47 @@ Pocket detection is done with both P2Rank and fpocket — see those sections.
 The Enamine library is validated, 3D-prepared and filtered into per-target
 screen sets — see "Ligand library: preparation and filtering".
 
-Receptor PDBQT + boxes, the CDK2 control and the Report #2
-docking-vs-co-folding comparison are done - see "Docking and validation".
+Receptor PDBQT + boxes, the CDK2 control and the docking-vs-co-folding
+comparison are done - see "Docking and validation".
 
 **Next step:** the virtual screen itself, using the padding-8 boxes and the
 filtered per-target screen sets. DoGSiteScorer remains a manual upload and is
 optional rather than needed.
+
+### What is left to do, in order
+
+1. **Convert the screen sets to PDBQT.** The 3D shards are SDF; Vina needs
+   PDBQT. Meeko does this in batch and nothing has been converted yet:
+   `mk_prepare_ligand.py -i data/enamine/screen_3d/shard_XX.sdf --multimol_outdir <dir>`.
+   Only the ligands in a target's screen set need converting, not all 23,956.
+2. **Measure the screen's cost before committing to it.** 10,694 ligands x 5
+   targets is roughly **53,000 docking runs**. The ATP control took ~12 min for
+   a single ligand at `--exhaustiveness 32`, though ATP is a worst case at 15
+   torsions and the filtered library is capped at <= 8 rotatable bonds. Time a
+   few dozen real screen ligands against CDK2 at screening exhaustiveness
+   first; a back-of-envelope 30-60 s per ligand still puts this at days of wall
+   time on 4 cores.
+3. **Decide where it runs.** A cloud run has a data problem that must be solved
+   before anything is launched, not during: neither the library (70 MB) nor the
+   3D shards (92 MB) are in git, and the library download is account-gated at
+   Enamine, so a cloud session cannot fetch or regenerate its own inputs, and
+   ~92 MB of results cannot come back through git either. Settle file transport
+   first. The *preparation* step is a poor cloud candidate for the same reason
+   and is anyway only ~1 h locally.
+4. **Screen, then re-dock the hits at higher exhaustiveness** (pipeline step 6).
+5. **Re-dock hits with `--stereo all`.** 8,730 of the screened compounds were
+   docked in an arbitrary configuration; a hit among them means nothing about a
+   specific enantiomer until this is done. This is the single most important
+   caveat in the whole ligand pipeline.
+6. **Check the CDK2 hits against ChEMBL.** CDK2 is in the screen as its positive
+   control precisely so this is possible; a ChEMBL connector is available.
+7. **PRODIGY-LIG** affinity characterisation (pipeline step 7), not started.
+   Note it is PRODIGY-**LIG**, not plain PRODIGY.
+
+**Ordering dependency:** `filter_library.py` reads
+`results/ligand_library_prep.csv` and must be re-run after
+`prepare_ligand_library.py`, or the screen sets will name ligands that have no
+3D structure.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -512,6 +550,12 @@ have been scored in the wrong configuration** and must be re-examined with
 centre is often physically a racemate anyway, so one configuration is not a
 claim about the well either.
 
+**Measured (2026-12-11): 23,956 of 24,000 built (99.8%)**, all MMFF94, 138
+desalted, 8,730 with an arbitrary configuration, 12 shards and 91.6 MB. The 44
+failures are all `embed_failed` and are not size-related (median 25 heavy atoms
+against the library's 24); 11 of them fall inside `pass_core`, which is why the
+filter has to check availability.
+
 Fully deterministic: fixed seeds for both stereoisomer choice and embedding,
 verified by two runs producing a **byte-identical SDF**. Every record carries
 `input_smiles` and `chosen_smiles`, so any pose traces back to the exact
@@ -540,7 +584,17 @@ Only the cap varies, so the per-target sets are **nested, not disjoint**.
 | MW (desalted) | 250-500 | 300-450 | 209 |
 | HBA | **not applied** | 3-7 | 70 |
 
-`pass_core`: **10,705 of 24,000 (44.6%)**.
+`pass_core`: **10,705 of 24,000 (44.6%)** on chemistry alone; **10,694 after
+requiring a 3D structure.**
+
+**`filter_library.py` depends on `prepare_ligand_library.py` having run, and
+must be re-run after it.** You can only dock what was actually built: 44 of
+24,000 fail to embed, and 11 of those sit inside `pass_core`. Without that check
+the screen sets name ligands that have no 3D structure - they vanish silently in
+the docking run and every "screened N compounds" figure is wrong. `has_3d` is
+kept as its own column rather than folded into `pass_core`, so the funnel still
+reports chemistry and availability separately. Run standalone with no prep CSV
+present, the script warns and assumes everything is available.
 
 **Why not reuse the AKT1 numbers.** An earlier AKT1 screen of this same library
 used the right-hand column; applied here it keeps 3,858 (16%).
@@ -574,8 +628,19 @@ reason to vary the cap. But:
   structures** — ATP itself is 31 heavy atoms, co-folded into that pocket and
   passing QC. An apo volume understates a cleft that opens on binding. So the
   cap is **floored at ATP's 31**.
-- With that floor, the sets come out **10,551 to 10,705 — a 1.4% spread**.
+- With that floor, the sets come out **10,541 to 10,694 — a 1.4% spread**.
   Only 5.7% of the library exceeds 31 heavy atoms and none exceeds 38.
+
+**Final screen sets (2026-12-11)**, after chemistry, the size cap and the
+3D-structure requirement:
+
+| Target | Pocket vol | Raw cap | Applied cap | Ligands | Hinge |
+|---|---|---|---|---|---|
+| TSSK6 | 2069 A^3 | 57 | 57 | 10,694 | Ala93/Glu91 |
+| PDIK1L | 1617 A^3 | 44 | 44 | 10,694 | **Cys122**/Asp120 |
+| SBK2 | 1281 A^3 | 35 | 35 | 10,692 | Val140/Glu138 |
+| CDK2 | 1055 A^3 | 29 | **31** (floored) | 10,541 | Leu83/Glu81 |
+| CDK20 | 753 A^3 | 21 | **31** (floored) | 10,541 | Met84/Glu82 |
 
 **So the per-target differentiation does essentially nothing on this library,
 and the report should say that rather than implying five tailored sets.** The
@@ -623,7 +688,8 @@ deliberately or not at all.
 | `atp_redock_control.py` | CDK2 only | **1HCK crystal ATP** | `results/atp_redock_control.csv` |
 | `docking_vs_cofolding.py` | the four targets | co-folded ATP | `results/docking_vs_cofolding.csv` |
 
-**Only CDK2 is a control; the four targets are Report #2 itself.** CDK2 has a
+**Only CDK2 is a control; for the four targets this is a method comparison.**
+CDK2 has a
 crystal, so both methods can be scored against experiment. The four were
 selected for having no structure, so for them a redock reports method
 *agreement*, not accuracy: a low RMSD could equally be two methods failing the
@@ -655,7 +721,7 @@ electrostatic term, now quantified.
 Consequence for everything downstream: **judge a redock on whether the reference
 pose appears in the ensemble, not on whether Vina ranked it first.**
 
-### Report #2: docking vs co-folding on the four unsolved targets
+### Docking vs co-folding on the four unsolved targets
 
 | Symbol | top adenine | ranked 1st? | best adenine | its rank | its score |
 |---|---|---|---|---|---|
@@ -732,7 +798,7 @@ correctly on the hinge = pass. Also: Vina has no electrostatic term, so its
 *score* for a 4-minus-charged ligand like ATP is meaningless. The control tests
 geometry, not affinity.
 
-The co-folded pose vs the Vina pose is the Report #2 comparison.
+The co-folded pose vs the Vina pose is the docking-vs-co-folding comparison.
 
 ## Environment gotchas
 

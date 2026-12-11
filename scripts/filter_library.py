@@ -57,6 +57,7 @@ from rdkit.Chem.MolStandardize import rdMolStandardize
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_CSV = ROOT / "results/library_filter.csv"
+PREP_CSV = ROOT / "results/ligand_library_prep.csv"
 SETS_DIR = ROOT / "data/enamine/screen_sets"
 SEARCH = ["data/enamine", "data/raw/ligands_raw"]
 
@@ -132,6 +133,25 @@ def main():
         "rotb": df.RotBonds <= ROTB_MAX,
         "mw": mw.between(*MW),
     }
+
+    # You can only dock what was actually built. prepare_ligand_library.py fails
+    # to embed a handful of compounds (44 of 24,000 on the current library, 11
+    # of them inside pass_core), and without this check the screen sets would
+    # name ligands that have no 3D structure - they would vanish silently in the
+    # docking run and every "screened N compounds" figure would be wrong.
+    # Kept separate from pass_core so the funnel still reports chemistry and
+    # availability as different things.
+    if PREP_CSV.exists():
+        prep = pd.read_csv(PREP_CSV)
+        built = set(prep.loc[prep.status == "ok", "catalog_id"])
+        df["has_3d"] = df["Catalog ID"].isin(built)
+        print(f"3D structures available: {int(df.has_3d.sum())} of {len(df)} "
+              f"({len(df) - int(df.has_3d.sum())} failed to embed)")
+    else:
+        df["has_3d"] = True
+        print(f"WARNING: {PREP_CSV.relative_to(ROOT)} not found - selecting "
+              "without checking that a 3D structure exists. Re-run this script "
+              "after prepare_ligand_library.py.")
     for name, mask in checks.items():
         df[f"pass_{name}"] = mask.fillna(False)
     df["pass_core"] = np.logical_and.reduce([df[f"pass_{n}"] for n in checks])
@@ -156,7 +176,7 @@ def main():
     for sym, info in sorted(POCKETS.items(), key=lambda kv: -kv[1]["volume"]):
         raw = OCCUPANCY * info["volume"] / VOL_PER_HEAVY_ATOM
         cap = heavy_atom_cap(info["volume"])
-        sel = df.pass_core & (df.heavy_atoms <= cap)
+        sel = df.pass_core & df.has_3d & (df.heavy_atoms <= cap)
         df[f"select_{sym}"] = sel
         out = df.loc[sel, ["Catalog ID", "SMILES", "MW (desalted)", "ClogP",
                            "logS", "HBD", "HBA", "TPSA", "RotBonds",
@@ -176,6 +196,7 @@ def main():
     # applied, which the flags alone record.
     flags = [c for c in df.columns if c.startswith(("pass_", "select_"))]
     audit = df[["Catalog ID", "heavy_atoms"]].copy()
+    audit["has_3d"] = df.has_3d.astype("int8")
     for c in flags:
         audit[c] = df[c].astype("int8")
     audit.to_csv(OUT_CSV, index=False)

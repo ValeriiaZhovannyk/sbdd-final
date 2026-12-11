@@ -6,8 +6,10 @@ kinase domain**: target selection from Pharos, AlphaFold3 co-folding with
 ATP + Mg<sup>2+</sup>, pocket detection, a virtual screen of an Enamine subset
 with AutoDock Vina, and affinity characterisation with PRODIGY-LIG.
 
-Report topic #2 is "Docking vs. Co-folding", which the co-folded ATP pose and
-the Vina redocked pose feed directly.
+The deliverable is a **poster**. (Course Report topic #2, "Docking vs.
+Co-folding", was submitted separately and is closed; the docking-vs-co-folding
+comparison below is kept because it is a result worth showing, not because that
+report needs it.)
 
 ---
 
@@ -28,7 +30,7 @@ the Vina redocked pose feed directly.
 | 9 | Pocket detection | P2Rank 2.5.1 + fpocket 4.2.2 | done (DoGSiteScorer optional, not run) |
 | 10 | Ligand library | Enamine hinge binders, 24,000 | prepared & filtered |
 | 11 | ATP redock control | AutoDock Vina 1.2.5 | done — see "Docking" |
-| 12 | Docking vs co-folding (Report #2) | Vina vs AF3 | done — see "Docking" |
+| 12 | Docking vs co-folding | Vina vs AF3 | done — see "Docking" |
 | 13 | Virtual screen | AutoDock Vina, padding-8 boxes | **not started** |
 | 14 | Focused re-dock of hits | Vina, higher exhaustiveness | not started |
 | 15 | Affinity | PRODIGY-LIG | not started |
@@ -318,7 +320,7 @@ queue by itself cannot say whether AF3 co-folding or Vina docking got the answer
 right — there is nothing to compare against. CDK2 is solved **with ATP + Mg<sup>2+</sup>**
 (PDB **1HCK**, 1.9 Å), so running it through the identical pipeline — co-fold,
 strip the ligand, PrankWeb, Vina redock — measures both methods against
-experiment. That is the comparison Report #2 (Docking vs. Co-folding) needs.
+experiment. That is what makes the docking-vs-co-folding comparison meaningful.
 It is also the closest solved relative of CDK20, the tier-1 oncology target.
 
 CDK2 is **not** a drug target here and carries `role = benchmark` in
@@ -567,7 +569,7 @@ DoGSiteScorer was not run: no CLI, so it means uploading unpublished predicted
 structures to a third party. It is now optional rather than missing, since
 fpocket already supplies a 0–1 druggability number.
 
-## Docking: the control and Report #2
+## Docking: the control and the method comparison
 
 Two separate things, deliberately split into two scripts sharing one RMSD module
 so they must measure identically.
@@ -600,7 +602,7 @@ without an electrostatic term, but now quantified.
 So: **judge a redock on whether the reference pose appears in the ensemble, not
 on whether Vina ranked it first.**
 
-### Report #2 — `scripts/docking_vs_cofolding.py`
+### Docking vs co-folding — `scripts/docking_vs_cofolding.py`
 
 | Symbol | top adenine | ranked 1st? | best adenine | its rank |
 |---|---|---|---|---|
@@ -664,9 +666,17 @@ re-dock before reading any rank as a statement about an enantiomer.
 
 ### Filtering
 
+Preparation builds **23,956 of 24,000 (99.8%)** — 12 shards, 91.6 MB. The 44
+failures are all embedding failures and are not size-related.
+
 Two stages: a shared lead-like filter (HBD 1–3, cLogP 1.0–4.5, logS > −5.0,
 TPSA 50–120, RotBonds ≤ 8, desalted MW 250–500) keeping **10,705 of 24,000
-(44.6%)**, then a per-target size cap from the fpocket pocket volume.
+(44.6%)**, then a per-target size cap from the fpocket pocket volume, then a
+check that a 3D structure actually exists — 11 of the 44 failures fall inside
+`pass_core`, so without it the screen sets would name ligands that silently
+vanish at docking time. **`filter_library.py` therefore has to run after
+`prepare_ligand_library.py`.** Final sets: 10,694 ligands for TSSK6 and PDIK1L,
+10,692 for SBK2, 10,541 for CDK2 and CDK20.
 
 An earlier AKT1 screen of this same library used tighter criteria (MW 300–450,
 cLogP 1.5–3.8, logS > −4.5, HBA 3–7, TPSA 50–100, RotBonds ≤ 6), which keep only
@@ -680,7 +690,7 @@ Pocket volumes span 2.7× (CDK20 753 Å³ to TSSK6 2069 Å³), but the naive cap
 CDK20 works out at 21 heavy atoms — below the library median of 24, and
 contradicted by our own structures, since ATP (31 heavy atoms) is co-folded into
 that pocket and passes QC. Floored at ATP's 31, the five sets come out 10,551 to
-10,705, a 1.4% spread. The library is already too narrowly lead-like for a size
+10,694, a 1.4% spread. The library is already too narrowly lead-like for a size
 cut to bite. The mechanism is kept because it is correct, not because it shaped
 the screen.
 

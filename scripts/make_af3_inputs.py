@@ -47,7 +47,8 @@ QUEUES = {
 # Every candidate was selected for having no experimental structure, so nothing in
 # the queue can say whether AF3 co-folding or Vina docking got the answer right.
 # A kinase solved WITH ATP + Mg2+ run through the identical pipeline supplies that
-# ground truth, which is the comparison Report #2 (Docking vs Co-folding) needs.
+# ground truth, which is what makes the docking-vs-co-folding comparison mean
+# anything.
 # symbol -> (UniProt accession, reference PDB, why)
 BENCHMARKS = {
     "CDK2": ("P24941", "1HCK",

@@ -81,6 +81,13 @@ data/af3_models/*/*_full_data_*.json
 # P2Rank 2.5.1 tarball + extraction, fpocket source checkout
 tools/
 
+# The per-compound ligand prep record (24k rows, ~3.3 MB). Regenerable: the
+# prep is deterministic from fixed seeds, verified byte-identical across runs,
+# so the same library file + scripts/prepare_ligand_library.py reproduces it
+# exactly - including which stereoisomer was chosen. The library version is
+# recorded in CLAUDE.md. results/library_filter.csv stays tracked as the audit.
+results/ligand_library_prep.csv
+
 # P2Rank visualizations are regenerable PyMOL scripts and structure copies;
 # keep the predictions/residues CSVs, params.txt and run.log
 results/p2rank/*/visualizations/

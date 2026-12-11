@@ -4,7 +4,8 @@ Every drug target in the queue was picked for having no experimental structure,
 so nothing downstream can say whether AF3 co-folding placed ATP correctly. CDK2
 is the one job that can be checked: 1HCK is CDK2 with ATP + Mg2+ at 1.9 A. The
 ATP RMSD measured here is the ground truth for how far to trust the four unknown
-poses, and it is half of Report #2 before any docking happens.
+poses, and it settles the docking-vs-co-folding question before any docking
+happens.
 
 1HCK and the AF3 construct share UniProt numbering exactly (both P24941 1-298;
 1HCK is missing 37-40, a disordered loop), which the script asserts rather than
