@@ -463,6 +463,7 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/prepare_docking.py` | `results/docking_prep.csv`, `data/prepared/*.pdbqt`, `*.box.txt` |
 | `scripts/atp_redock_control.py` | `results/atp_redock_control.csv` |
 | `scripts/docking_vs_cofolding.py` | `results/docking_vs_cofolding.csv` |
+| `scripts/ligand_rmsd.py` | *(shared helper, no CSV)* — imported by both docking scripts so they cannot drift apart |
 | `scripts/prepare_ligand_library.py` | `results/ligand_library_prep.csv`, `data/enamine/screen_3d/shard_*.sdf` |
 | `scripts/filter_library.py` | `results/library_filter.csv`, `data/enamine/screen_sets/*.csv` |
 | `scripts/seed_consistency.py` | `results/seed_consistency.csv` |
@@ -600,9 +601,10 @@ pLDDT 44–54 sit 6.0–7.5 Å from the ATP, just *outside* the 4.5 Å pocket cu
 its pocket pLDDT of 87.1 reads clean while the rim does not. CDK2 has no sub-70
 residue within 8 Å. Dock PDIK1L with more caution.
 
-DoGSiteScorer was not run: no CLI, so it means uploading unpublished predicted
-structures to a third party. It is now optional rather than missing, since
-fpocket already supplies a 0–1 druggability number.
+DoGSiteScorer was **dropped by decision**, not merely skipped. It has no CLI,
+so it would mean manually uploading unpublished predicted structures to a third
+party, and fpocket's Druggability Score already supplies the 0-1 druggability
+number that was the only reason to want it.
 
 ## Docking: the control and the method comparison
 
@@ -667,6 +669,43 @@ be ranked on Vina score alone, and why the focused re-dock of hits matters.
 thread count, because Vina splits its search across CPUs. All five targets must
 be docked in one environment, or the control cannot license reading the four.
 ~14 min per target at exhaustiveness 32 (Vina 1.2.5, 9 poses).
+
+## Seed consistency of the co-folded pose
+
+`scripts/seed_consistency.py` → `results/seed_consistency.csv`.
+
+Model QC judged only `model_0`, and `model_0` then quietly took on two
+load-bearing jobs: it is the reference the docking comparison is measured
+against, **and** via `--box_enveloping` it defines every docking box. Both rested
+on a single seed until this was checked.
+
+Each seed is superposed onto `model_0` over the pocket Cα atoms — the same 4.5 Å
+cut used in QC, receptor prep and the docking scripts — and its ATP carried into
+`model_0`'s frame. RMSD then uses the same `ligand_rmsd.rmsd_in_place` as
+everything else, so the numbers are directly comparable.
+
+Worst RMSD against `model_0` across seeds 1–4:
+
+| Symbol | adenine max | adenine mean | triphosphate max | pocket CA max |
+|---|---|---|---|---|
+| TSSK6 | 0.53 | 0.23 | **3.32** | 0.95 |
+| CDK20 | 0.26 | 0.17 | 2.69 | 0.53 |
+| PDIK1L | 0.48 | 0.38 | 2.05 | 0.20 |
+| SBK2 | 0.15 | 0.10 | 0.72 | 0.26 |
+| CDK2 (benchmark) | 0.19 | 0.08 | 0.14 | 0.19 |
+
+**The adenine pose is reproducible everywhere (≤ 0.53 Å), so `model_0` is not a
+lucky draw** — the comparison reference and the boxes are both safe to stand on.
+
+**The triphosphate is not**, reaching 3.32 Å on TSSK6. This is an *independent*
+reason to judge adenine first, on top of the missing-Mg<sup>2+</sup> argument
+that applies to docking: Mg<sup>2+</sup> **is** present in the AF3 models here
+and the triphosphate still wanders, so it is intrinsically the uncertain part
+rather than an artifact of receptor preparation.
+
+Like the docking comparison, this measures **agreement, not accuracy** — all five
+seeds could in principle be wrong the same way. Only the CDK2 row has a crystal
+behind it, and it is the tightest of the five.
 
 ## Ligand library
 
@@ -739,6 +778,77 @@ reconstruct from this file.
 CDK2 gets a screen set too, as the **screen's positive control** — the same
 argument that justifies the co-folding benchmark. It is the one target whose
 hits can be checked against known chemistry.
+
+### PDBQT conversion
+
+`scripts/prepare_screen_pdbqt.py` → `results/screen_pdbqt_prep.csv`, writing
+`data/enamine/screen_pdbqt/<SYMBOL>/` (gitignored, 43 MB).
+
+The shards are SDF and Vina reads only PDBQT. **All 10,694 compounds converted,
+zero failures**, through Meeko's Python API rather than the CLI so that a
+failure is attributable to a specific compound.
+
+Two things worth recording:
+
+- **One conversion serves all five targets.** The per-target sets differ only by
+  a heavy-atom cap, so they are nested, and TSSK6's (cap 57) is a strict
+  superset of the other four. The script verifies that before converting rather
+  than assuming it.
+- **`has_pdbqt` exists for the same reason as `has_3d`.** This is the third
+  stage at which "you can only dock what was actually built" applies. Kept as
+  its own column, so the funnel reports chemistry, 3D availability and PDBQT
+  conversion as three separate things rather than collapsing them.
+
+A mismatch to know about: Meeko's `TORSDOF` is **not** the filter's `RotBonds`.
+The filter caps RDKit's `NumRotatableBonds` at 8, but Meeko counts the torsions
+Vina will actually sample and reaches 10 for 103 of 10,694 compounds (1.0%). The
+medians agree at 5, so compute estimates are unaffected — but the search space is
+not capped at 8.
+
+## Affinity: PRODIGY-LIG
+
+`scripts/prodigy_lig_validation.py` → `results/prodigy_lig_validation.csv`.
+PRODIGY-**LIG** 1.1.4 (not plain PRODIGY, which is for protein–protein
+complexes), invoked as `prodigy_lig -c A B:ATP -i <complex.pdb>`.
+
+Run before any hits exist, on the one system here whose structure is known, to
+answer the question that decides whether it can rank anything: **if the pose
+moves, how far does the predicted affinity move with it?** Five CDK2–ATP
+complexes differing only in the ATP pose:
+
+| complex | pose error vs crystal | predicted ΔG | Kd |
+|---|---|---|---|
+| crystal (1HCK) | 0 | −6.28 | 25 µM |
+| co-fold | 0.39 Å | −6.08 | 35 µM |
+| Vina closest (rank 7/9) | 0.42 Å | −6.17 | 30 µM |
+| Vina best-adenine (rank 4/9) | 1.97 Å | −6.16 | 30 µM |
+| Vina top-scored (rank 1/9) | 2.42 Å | −6.17 | 30 µM |
+
+**It is pose-insensitive: 0.20 kcal/mol across every pose, and the top-scored
+and closest poses differ by 0.00 despite sitting 2.4 Å apart.** PRODIGY-LIG
+*characterises* a complex; it cannot rank poses and **does not rescue Vina's
+ranking failure**. Judge geometry first, then affinity. That is consistent with
+what it is — a contacts-based predictor intended for a complex already believed
+correct.
+
+Three caveats that belong in the methods rather than a footnote:
+
+- **There is no matched experimental value**, and the script does not pretend
+  otherwise. 1HCK is monomeric, cyclin-free, unphosphorylated CDK2, whereas the
+  published ATP affinities are for the CDK2–cyclin A complex measured with a
+  mant-ATP probe. Different protein state, different ligand. What is reported is
+  pose agreement, not accuracy.
+- The **contacts-only** model is used; the electrostatics variant needs a HADDOCK
+  energy this project has no equivalent for. ATP is 4-minus, so this is the same
+  blind spot that makes Vina's score meaningless for it — a cofactor is close to
+  the worst case for both methods.
+- Mg<sup>2+</sup> and waters are stripped from **all** complexes, the crystal
+  included, so the comparison is about the pose and not about which structure
+  happened to keep its ion.
+
+25–35 µM is the right order for ATP on a cyclin-free monomeric kinase, and
+weaker than the cyclin-bound figures as it should be. That is a plausibility
+check on the magnitude, not a validation.
 
 ## Known false negatives and gotchas
 

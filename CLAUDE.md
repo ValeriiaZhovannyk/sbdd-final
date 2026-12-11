@@ -145,7 +145,8 @@ Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 - Add packages with `uv add <pkg>`, never bare `pip install`. After adding a
   package, restart the Jupyter kernel — a running kernel does not see it.
 - Dependencies in use: pandas, numpy, requests, gemmi, rdkit, meeko, scipy,
-  biopython; ipykernel in the `dev` group. Also needed eventually: PRODIGY-LIG.
+  biopython, **prodigy-lig** (1.1.4, needs only numpy + biopython) and
+  **matplotlib** (figures); ipykernel in the `dev` group.
 - **`uv sync` prunes anything the lockfile does not list.** Everything must be
   declared or it gets deleted: scipy is imported by `meeko.receptor_pdbqt` but
   not declared by meeko, and without ipykernel declared, a sync kills the
@@ -984,7 +985,7 @@ Three free tools, chosen 2026-12-10:
 |---|---|---|
 | **P2Rank** CLI | primary; same engine as PrankWeb, local so it is scriptable and citable by version | `github.com/rdk/p2rank`, Java 17+ — **pin 2.5.1**, since the README documents 2.6 but only an alpha exists |
 | **fpocket** | orthogonal check; geometric (alpha spheres), not ML | open source, apt/conda |
-| **DoGSiteScorer** | druggability score 0-1, which P2Rank does not give | `proteins.plus`, free for academics |
+| ~~DoGSiteScorer~~ | **dropped by decision 2026-12-11, not wanted** - fpocket's Druggability Score already supplies the 0-1 number | — |
 
 Agreement across a geometric, an ML and a druggability method is a far stronger
 claim than PrankWeb alone. Use the web server at `prankweb.cz` (now version 4)
@@ -1096,14 +1097,13 @@ first in only 3 of 5.
   but all mild (61-68); SBK2 one (Tyr73, 65). Treat PDIK1L's docking results
   with more caution than the other three and say why.
 
-### Still outstanding
+### Nothing outstanding
 
-- **DoGSiteScorer** — `proteins.plus`, no CLI, so it is a manual upload of each
-  apo PDB. It sends the unpublished predicted structures to a third party, so
-  ask before uploading. Partly superseded: fpocket's Druggability Score already
-  supplies the 0-1 druggability number that was the reason for wanting it, so
-  this is now a third opinion rather than a missing capability. CDK2 alone could
-  be submitted as a method check without exposing anything unpublished.
+**DoGSiteScorer was dropped by decision (2026-12-11) and should not be
+resurrected.** It was only ever a third opinion: fpocket's Druggability Score
+already supplies the 0-1 druggability number that was the reason for wanting
+it, and it has no CLI, so running it would mean manually uploading unpublished
+predicted structures to a third party.
 
 ## Writing style for this repo
 
