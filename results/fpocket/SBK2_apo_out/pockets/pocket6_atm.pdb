@@ -1,0 +1,37 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket     6:
+HEADER 0  - Pocket Score                      : -0.0008
+HEADER 1  - Drug Score                        : 0.0012
+HEADER 2  - Number of alpha spheres           :    16
+HEADER 3  - Mean alpha-sphere radius          : 3.6637
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.4665
+HEADER 5  - Mean B-factor of pocket residues  : 0.8882
+HEADER 6  - Hydrophobicity Score              : 42.2500
+HEADER 7  - Polarity Score                    :     2
+HEADER 8  - Amino Acid based volume Score     : 4.5000
+HEADER 9  - Pocket volume (Monte Carlo)       : 150.6820
+HEADER 10 - Pocket volume (convex hull)       : 2.4992
+HEADER 11 - Charge Score                      :     0
+HEADER 12 - Local hydrophobic density Score   : 6.0000
+HEADER 13 - Number of apolar alpha sphere     :     7
+HEADER 14 - Proportion of apolar alpha sphere : 0.4375
+ATOM   1485   CB ARG A 215      -2.890  14.235  -7.338  0.00  0.00           C 0
+ATOM   1482   CA ARG A 215      -2.835  13.207  -6.205  0.00  0.00           C 0
+ATOM   1610   CD PRO A 232      -8.675  16.432  -5.752  0.00  0.00           C 0
+ATOM   1492    N LEU A 216      -3.755  11.145  -7.107  0.00  0.00           N 0
+ATOM   1581    O LEU A 228      -7.911   9.847  -6.061  0.62  2.14           O 0
+ATOM   1476    O LEU A 214      -2.917  13.232  -3.380  0.36  1.07           O 0
+ATOM   1608   CB PRO A 232      -7.205  16.407  -3.869  0.00  0.00           C 0
+ATOM   1595    O ALA A 230     -10.367  13.007  -5.539  0.64  5.36           O 0
+ATOM   1650   CB LEU A 238      -5.664  12.908  -0.821  0.00  0.00           C 0
+ATOM   1572    O GLU A 227      -9.502  10.576  -2.256  0.37  1.07           O 0
+ATOM   1585  CD2 LEU A 228      -4.788   9.132  -2.990  0.00  0.00           C 0
+ATOM   1605   CA PRO A 232      -8.637  16.198  -3.372  0.00  0.00           C 0
+ATOM   1486   CG ARG A 215      -3.294  15.621  -6.814  0.00  0.00           C 0
+ATOM   1487   CD ARG A 215      -3.404  16.622  -7.968  0.00  0.00           C 0
+ATOM   1609   CG PRO A 232      -7.409  17.091  -5.220  0.00  0.00           C 0
+TER
+END

@@ -1,0 +1,38 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    15:
+HEADER 0  - Pocket Score                      : 0.0182
+HEADER 1  - Drug Score                        : 0.0001
+HEADER 2  - Number of alpha spheres           :    19
+HEADER 3  - Mean alpha-sphere radius          : 4.0079
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.4969
+HEADER 5  - Mean B-factor of pocket residues  : 0.9500
+HEADER 6  - Hydrophobicity Score              : 22.4286
+HEADER 7  - Polarity Score                    :     3
+HEADER 8  - Amino Acid based volume Score     : 2.5714
+HEADER 9  - Pocket volume (Monte Carlo)       : 204.7450
+HEADER 10 - Pocket volume (convex hull)       : 2.3146
+HEADER 11 - Charge Score                      :     1
+HEADER 12 - Local hydrophobic density Score   : 0.0000
+HEADER 13 - Number of apolar alpha sphere     :     1
+HEADER 14 - Proportion of apolar alpha sphere : 0.0526
+ATOM   2209   CB SER A 280     -11.469  13.515   5.389  0.00  0.00           C 0
+ATOM    908    O ALA A 116      -9.250   8.521   7.956  0.36  2.14           O 0
+ATOM   2210   OG SER A 280     -10.460  14.490   5.619  0.73  9.64           O 0
+ATOM    941   CB ALA A 120      -9.654   9.189  11.129  0.00  0.00           C 0
+ATOM    937    N ALA A 120      -7.411   8.992  10.198  0.00  0.00           N 0
+ATOM    938   CA ALA A 120      -8.159   9.380  11.392  0.00  0.00           C 0
+ATOM    930    O HIS A 119      -5.452   9.777  10.918  0.56  2.14           O 0
+ATOM    929    C HIS A 119      -6.109   9.195  10.062  0.00  0.00           C 0
+ATOM   1448  OE1 GLN A 183      -3.066  12.835   7.977  0.14  7.50           O 0
+ATOM    931   CB HIS A 119      -5.442   9.602   7.655  0.00  0.00           C 0
+ATOM   2199   CB ALA A 278      -6.937  15.676   3.973  0.00  0.00           C 0
+ATOM    933  ND1 HIS A 119      -4.327  10.105   5.396  0.12  4.37           N 0
+ATOM    906   CA ALA A 116      -9.407   8.558   5.570  0.00  0.00           C 0
+ATOM   2200    N ALA A 279      -7.553  12.849   2.386  0.56  1.09           N 0
+ATOM   2205    N SER A 280     -10.210  12.690   3.457  0.70  1.09           N 0
+ATOM   2204   CB ALA A 279      -8.124  10.487   2.440  0.00  0.00           C 0
+TER
+END

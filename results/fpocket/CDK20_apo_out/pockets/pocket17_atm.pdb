@@ -1,0 +1,39 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    17:
+HEADER 0  - Pocket Score                      : -0.0360
+HEADER 1  - Drug Score                        : 0.0002
+HEADER 2  - Number of alpha spheres           :    16
+HEADER 3  - Mean alpha-sphere radius          : 4.0843
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.6470
+HEADER 5  - Mean B-factor of pocket residues  : 0.9061
+HEADER 6  - Hydrophobicity Score              : 26.8333
+HEADER 7  - Polarity Score                    :     4
+HEADER 8  - Amino Acid based volume Score     : 4.6667
+HEADER 9  - Pocket volume (Monte Carlo)       : 344.1589
+HEADER 10 - Pocket volume (convex hull)       : 17.0177
+HEADER 11 - Charge Score                      :     2
+HEADER 12 - Local hydrophobic density Score   : 6.0000
+HEADER 13 - Number of apolar alpha sphere     :     7
+HEADER 14 - Proportion of apolar alpha sphere : 0.4375
+ATOM   2218   CE LYS A 281     -10.192  21.177   0.767  0.00  0.00           C 0
+ATOM   2236    O LEU A 284     -16.598  17.668  -2.689  0.00  0.00           O 0
+ATOM   2248  CD2 HIS A 285     -11.935  18.348  -5.879  0.00  0.00           C 0
+ATOM   2242   CA HIS A 285     -14.520  16.936  -4.384  0.00  0.00           C 0
+ATOM   2219   NZ LYS A 281      -9.081  22.175   0.727  0.00  0.00           N 0
+ATOM   2102  OE1 GLN A 267      -7.967  19.941  -4.038  0.25  7.50           O 0
+ATOM   2103  NE2 GLN A 267      -8.704  20.427  -6.043  0.00  0.00           N 0
+ATOM   2194  CD1 ILE A 277      -8.993  17.607  -2.088  0.00  0.00           C 0
+ATOM   2237   CB LEU A 284     -16.029  17.020   0.159  0.00  0.00           C 0
+ATOM   2216   CG LYS A 281     -10.886  18.842   1.362  0.00  0.00           C 0
+ATOM   2239  CD1 LEU A 284     -16.098  17.512   2.616  0.00  0.00           C 0
+ATOM   2251    N GLN A 286     -15.847  17.807  -6.245  0.00  0.00           N 0
+ATOM   2214    O LYS A 281     -12.642  16.505  -0.244  0.00  0.00           O 0
+ATOM   2241    N HIS A 285     -14.882  16.287  -3.129  0.00  0.00           N 0
+ATOM   2235    C LEU A 284     -15.877  16.726  -2.357  0.00  0.00           C 0
+ATOM   2250  NE2 HIS A 285     -11.673  18.800  -7.164  0.00  0.00           N 0
+ATOM   2255   CB GLN A 286     -16.712  19.177  -8.062  0.00  0.00           C 0
+TER
+END

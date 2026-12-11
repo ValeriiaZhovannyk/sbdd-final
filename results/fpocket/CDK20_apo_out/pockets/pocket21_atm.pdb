@@ -1,0 +1,41 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    21:
+HEADER 0  - Pocket Score                      : -0.0612
+HEADER 1  - Drug Score                        : 0.0002
+HEADER 2  - Number of alpha spheres           :    23
+HEADER 3  - Mean alpha-sphere radius          : 4.0614
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.5419
+HEADER 5  - Mean B-factor of pocket residues  : 0.3092
+HEADER 6  - Hydrophobicity Score              : 36.7143
+HEADER 7  - Polarity Score                    :     5
+HEADER 8  - Amino Acid based volume Score     : 5.1429
+HEADER 9  - Pocket volume (Monte Carlo)       : 314.4011
+HEADER 10 - Pocket volume (convex hull)       : 7.5190
+HEADER 11 - Charge Score                      :     2
+HEADER 12 - Local hydrophobic density Score   : 4.0000
+HEADER 13 - Number of apolar alpha sphere     :     5
+HEADER 14 - Proportion of apolar alpha sphere : 0.2174
+ATOM   1241    O TYR A 160      13.651   7.316   8.021  0.76  1.07           O 0
+ATOM   1410  NH1 ARG A 179      19.143   7.785   8.921  0.47  9.84           N 0
+ATOM   1233    O LEU A 159      12.690   7.132  12.266  0.00  0.00           O 0
+ATOM   1240    C TYR A 160      12.805   6.506   8.418  0.00  0.00           C 0
+ATOM   1234   CB LEU A 159      14.664   9.548  12.116  0.00  0.00           C 0
+ATOM    341   CZ PHE A  44      16.359  -0.459   8.953  0.00  0.00           C 0
+ATOM   1409   CZ ARG A 179      18.918   7.752   7.636  0.00  0.00           C 0
+ATOM   1411  NH2 ARG A 179      19.714   7.038   6.881  0.00  0.00           N 0
+ATOM   1255  OG1 THR A 161      14.241   3.184   5.273  0.56  3.21           O 0
+ATOM   1263  ND1 HIS A 162      16.473   6.996   3.120  0.31  1.09           N 0
+ATOM   1408   NE ARG A 179      17.917   8.415   7.085  0.45  2.19           N 0
+ATOM   1251   CA THR A 161      13.432   4.973   6.649  0.00  0.00           C 0
+ATOM   1250    N THR A 161      12.712   5.303   7.882  0.47  1.09           N 0
+ATOM   1265  CE1 HIS A 162      17.439   6.323   2.461  0.00  0.00           C 0
+ATOM   1274  OE1 GLN A 163      16.469   0.677   1.845  0.00  0.00           O 0
+ATOM   1273   CD GLN A 163      16.551   1.706   1.207  0.00  0.00           C 0
+ATOM   1254   CB THR A 161      13.573   3.449   6.476  0.00  0.00           C 0
+ATOM    339  CE1 PHE A  44      14.974  -0.327   9.068  0.00  0.00           C 0
+ATOM   1275  NE2 GLN A 163      17.626   1.954   0.508  0.00  0.00           N 0
+TER
+END

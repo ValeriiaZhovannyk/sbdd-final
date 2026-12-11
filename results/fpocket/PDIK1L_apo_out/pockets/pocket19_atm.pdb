@@ -1,0 +1,38 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    19:
+HEADER 0  - Pocket Score                      : -0.0550
+HEADER 1  - Drug Score                        : 0.0009
+HEADER 2  - Number of alpha spheres           :    15
+HEADER 3  - Mean alpha-sphere radius          : 4.0030
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.5901
+HEADER 5  - Mean B-factor of pocket residues  : 0.8619
+HEADER 6  - Hydrophobicity Score              : 23.3000
+HEADER 7  - Polarity Score                    :     6
+HEADER 8  - Amino Acid based volume Score     : 4.1000
+HEADER 9  - Pocket volume (Monte Carlo)       : 212.4108
+HEADER 10 - Pocket volume (convex hull)       : 4.2362
+HEADER 11 - Charge Score                      :     0
+HEADER 12 - Local hydrophobic density Score   : 7.0000
+HEADER 13 - Number of apolar alpha sphere     :     8
+HEADER 14 - Proportion of apolar alpha sphere : 0.5333
+ATOM    425   CB SER A  58      15.716  -4.607   1.592  0.00  0.00           C 0
+ATOM    393   CZ PHE A  54      16.919  -5.579   5.442  0.00  0.00           C 0
+ATOM    629    O MET A  84      19.993  -3.607   6.998  0.68  2.14           O 0
+ATOM    392  CE2 PHE A  54      16.224  -4.379   5.666  0.00  0.00           C 0
+ATOM    635   CA SER A  85      20.908  -5.934   5.713  0.00  0.00           C 0
+ATOM    640    N HIS A  86      19.757  -7.376   4.130  0.00  0.00           N 0
+ATOM    424    O SER A  58      16.427  -4.622  -1.404  0.40  9.64           O 0
+ATOM    644   CB HIS A  86      18.537  -8.384   2.270  0.00  0.00           C 0
+ATOM    533   CA GLU A  72      17.733   1.854   6.247  0.00  0.00           C 0
+ATOM    541    N CYS A  73      17.168   0.037   7.730  0.00  0.00           N 0
+ATOM    522  CD2 LEU A  70      13.810  -1.021   4.360  0.00  0.00           C 0
+ATOM    526    O GLU A  71      18.596   2.875   3.808  0.13  6.43           O 0
+ATOM    624   CE LYS A  83      21.867   0.443   6.020  0.00  0.00           C 0
+ATOM    518    O LEU A  70      15.635   2.334   1.975  0.52  4.29           O 0
+ATOM    520   CG LEU A  70      13.868   0.506   4.337  0.00  0.00           C 0
+ATOM    422   CA SER A  58      15.031  -3.921   0.402  0.00  0.00           C 0
+TER
+END

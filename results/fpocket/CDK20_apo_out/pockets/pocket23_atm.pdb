@@ -1,0 +1,38 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    23:
+HEADER 0  - Pocket Score                      : -0.1119
+HEADER 1  - Drug Score                        : 0.0004
+HEADER 2  - Number of alpha spheres           :    16
+HEADER 3  - Mean alpha-sphere radius          : 4.0582
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.5855
+HEADER 5  - Mean B-factor of pocket residues  : 0.8229
+HEADER 6  - Hydrophobicity Score              : -4.3333
+HEADER 7  - Polarity Score                    :     4
+HEADER 8  - Amino Acid based volume Score     : 3.5000
+HEADER 9  - Pocket volume (Monte Carlo)       : 267.0341
+HEADER 10 - Pocket volume (convex hull)       : 3.5359
+HEADER 11 - Charge Score                      :    -1
+HEADER 12 - Local hydrophobic density Score   : 4.0000
+HEADER 13 - Number of apolar alpha sphere     :     5
+HEADER 14 - Proportion of apolar alpha sphere : 0.3125
+ATOM   1927   CG GLU A 244      14.753  24.513 -14.806  0.00  0.00           C 0
+ATOM   1925    O GLU A 244      14.813  21.813 -17.701  0.00  0.00           O 0
+ATOM   1930  OE2 GLU A 244      16.098  26.473 -15.103  0.00  0.00           O 0
+ATOM   1926   CB GLU A 244      15.921  23.746 -15.435  0.00  0.00           C 0
+ATOM   1946  CG2 VAL A 246       9.775  24.455 -19.013  0.00  0.00           C 0
+ATOM   1928   CD GLU A 244      15.076  25.993 -14.564  0.00  0.00           C 0
+ATOM   1933    C GLN A 245      11.070  21.884 -16.306  0.00  0.00           C 0
+ATOM   1934    O GLN A 245      10.848  22.108 -15.118  0.61  4.29           O 0
+ATOM   1940    N VAL A 246      10.287  22.301 -17.300  0.36  3.28           N 0
+ATOM   1941   CA VAL A 246       9.005  22.961 -17.072  0.00  0.00           C 0
+ATOM   1953   CD PRO A 247       6.882  23.335 -15.004  0.00  0.00           C 0
+ATOM   1945  CG1 VAL A 246       7.631  24.925 -17.880  0.00  0.00           C 0
+ATOM   1758  ND2 ASN A 224      10.012  26.280  -8.723  0.64  4.37           N 0
+ATOM   1740    O THR A 222      10.860  22.579 -10.366  0.47  4.29           O 0
+ATOM   1929  OE1 GLU A 244      14.304  26.636 -13.818  0.00  0.00           O 0
+ATOM   1952   CG PRO A 247       5.882  22.954 -13.920  0.00  0.00           C 0
+TER
+END

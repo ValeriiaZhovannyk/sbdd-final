@@ -1,0 +1,39 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket     2:
+HEADER 0  - Pocket Score                      : 0.0684
+HEADER 1  - Drug Score                        : 0.0006
+HEADER 2  - Number of alpha spheres           :    16
+HEADER 3  - Mean alpha-sphere radius          : 3.7589
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.6319
+HEADER 5  - Mean B-factor of pocket residues  : 0.9506
+HEADER 6  - Hydrophobicity Score              : 29.5714
+HEADER 7  - Polarity Score                    :     3
+HEADER 8  - Amino Acid based volume Score     : 4.4286
+HEADER 9  - Pocket volume (Monte Carlo)       : 184.6240
+HEADER 10 - Pocket volume (convex hull)       : 2.6893
+HEADER 11 - Charge Score                      :     3
+HEADER 12 - Local hydrophobic density Score   : 1.0000
+HEADER 13 - Number of apolar alpha sphere     :     2
+HEADER 14 - Proportion of apolar alpha sphere : 0.1250
+ATOM    574  ND1 HIS A  74     -14.961   0.332   3.443  0.69  2.19           N 0
+ATOM    526    N HIS A  69     -10.435   1.126   8.187  0.00  0.00           N 0
+ATOM    529    O HIS A  69      -9.819   3.308   6.580  0.50  3.21           O 0
+ATOM    520   CG ARG A  68     -14.288  -0.519   8.163  0.00  0.00           C 0
+ATOM    517    C ARG A  68     -11.020   0.216   8.958  0.00  0.00           C 0
+ATOM    518    O ARG A  68     -10.921   0.236  10.177  0.00  0.00           O 0
+ATOM    542   CD PRO A  70      -9.808   5.008   9.754  0.00  0.00           C 0
+ATOM    527   CA HIS A  69      -9.618   2.224   8.697  0.00  0.00           C 0
+ATOM    528    C HIS A  69      -9.785   3.463   7.802  0.00  0.00           C 0
+ATOM    511    O VAL A  67     -11.727  -2.779   6.189  0.44  4.29           O 0
+ATOM    516   CA ARG A  68     -11.790  -0.884   8.245  0.00  0.00           C 0
+ATOM    536    N PRO A  70      -9.850   4.686   8.347  0.00  0.00           N 0
+ATOM    556    O ILE A  72      -9.400   2.698   3.517  0.40  4.29           O 0
+ATOM    569   CA HIS A  74     -12.723   1.126   1.412  0.00  0.00           C 0
+ATOM    564    O VAL A  73     -10.175   0.063   1.618  0.62  3.21           O 0
+ATOM    572   CB HIS A  74     -13.731   2.082   2.037  0.00  0.00           C 0
+ATOM    573   CG HIS A  74     -14.955   1.364   2.534  0.00  0.00           C 0
+TER
+END

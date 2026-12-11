@@ -1,0 +1,35 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    20:
+HEADER 0  - Pocket Score                      : -0.0602
+HEADER 1  - Drug Score                        : 0.0005
+HEADER 2  - Number of alpha spheres           :    15
+HEADER 3  - Mean alpha-sphere radius          : 3.9892
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.6508
+HEADER 5  - Mean B-factor of pocket residues  : 0.6354
+HEADER 6  - Hydrophobicity Score              : 25.0000
+HEADER 7  - Polarity Score                    :     2
+HEADER 8  - Amino Acid based volume Score     : 3.6000
+HEADER 9  - Pocket volume (Monte Carlo)       : 203.8571
+HEADER 10 - Pocket volume (convex hull)       : 4.3217
+HEADER 11 - Charge Score                      :     2
+HEADER 12 - Local hydrophobic density Score   : 6.0000
+HEADER 13 - Number of apolar alpha sphere     :     7
+HEADER 14 - Proportion of apolar alpha sphere : 0.4667
+ATOM    254    O LYS A  34       4.002 -15.456   6.215  0.75  2.14           O 0
+ATOM    119    N ILE A  17       4.041 -16.294   2.645  0.00  0.00           N 0
+ATOM    256   CG LYS A  34       3.865 -18.676   7.937  0.00  0.00           C 0
+ATOM    255   CB LYS A  34       2.825 -18.145   6.933  0.00  0.00           C 0
+ATOM    257   CD LYS A  34       4.266 -20.119   7.625  0.00  0.00           C 0
+ATOM    258   CE LYS A  34       5.284 -20.590   8.678  0.00  0.00           C 0
+ATOM    271   CB ALA A  36       9.502 -15.379   9.054  0.00  0.00           C 0
+ATOM    124  CG1 ILE A  17       5.053 -18.686   1.292  0.00  0.00           C 0
+ATOM    116   CA GLY A  16       5.368 -14.462   3.445  0.00  0.00           C 0
+ATOM    259   NZ LYS A  34       5.644 -22.025   8.530  0.00  0.00           N 0
+ATOM    126  CD1 ILE A  17       5.597 -20.126   1.346  0.00  0.00           C 0
+ATOM    267    N ALA A  36       7.180 -14.658   9.076  0.75  3.28           N 0
+ATOM    108    O HIS A  15       6.664 -12.749   5.141  0.54  4.29           O 0
+TER
+END

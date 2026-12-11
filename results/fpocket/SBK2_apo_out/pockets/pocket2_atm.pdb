@@ -1,0 +1,40 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket     2:
+HEADER 0  - Pocket Score                      : 0.0224
+HEADER 1  - Drug Score                        : 0.0018
+HEADER 2  - Number of alpha spheres           :    25
+HEADER 3  - Mean alpha-sphere radius          : 3.9364
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.6034
+HEADER 5  - Mean B-factor of pocket residues  : 0.8146
+HEADER 6  - Hydrophobicity Score              : 14.5000
+HEADER 7  - Polarity Score                    :     4
+HEADER 8  - Amino Acid based volume Score     : 4.5000
+HEADER 9  - Pocket volume (Monte Carlo)       : 246.4739
+HEADER 10 - Pocket volume (convex hull)       : 4.3913
+HEADER 11 - Charge Score                      :     2
+HEADER 12 - Local hydrophobic density Score   : 10.0000
+HEADER 13 - Number of apolar alpha sphere     :    11
+HEADER 14 - Proportion of apolar alpha sphere : 0.4400
+ATOM    890    O PRO A 139      16.639 -14.448   0.229  0.46  7.50           O 0
+ATOM   1301   SG CYS A 192      10.460 -14.924   3.866  0.00  0.00           S 0
+ATOM    886  OE2 GLU A 138      15.613 -12.172   4.824  0.00  0.00           O 0
+ATOM    900  CG2 VAL A 140      13.176 -12.567   0.874  0.00  0.00           C 0
+ATOM   1300   CB CYS A 192      10.468 -16.732   3.685  0.00  0.00           C 0
+ATOM   1299    O CYS A 192      11.588 -19.169   2.207  0.00  0.00           O 0
+ATOM   1348  NH1 ARG A 198      12.517 -16.220   9.343  0.00  0.00           N 0
+ATOM    895   CA VAL A 140      14.049 -14.207  -0.842  0.00  0.00           C 0
+ATOM   1297   CA CYS A 192      10.297 -17.156   2.221  0.00  0.00           C 0
+ATOM    906   CG LEU A 141      16.761 -17.517  -2.643  0.00  0.00           C 0
+ATOM    907  CD1 LEU A 141      17.802 -18.610  -2.413  0.00  0.00           C 0
+ATOM    917  CE1 HIS A 142      12.638 -21.142  -0.461  0.00  0.00           C 0
+ATOM    905   CB LEU A 141      15.400 -18.164  -2.965  0.00  0.00           C 0
+ATOM    899  CG1 VAL A 140      11.685 -14.337  -0.011  0.00  0.00           C 0
+ATOM    901    N LEU A 141      14.035 -16.357  -2.027  0.00  0.00           N 0
+ATOM    915  ND1 HIS A 142      11.936 -20.017  -0.649  0.40  1.09           N 0
+ATOM   1368   CE LYS A 200      12.340 -11.873   6.330  0.00  0.00           C 0
+ATOM   1369   NZ LYS A 200      13.670 -11.343   6.723  0.20  5.47           N 0
+TER
+END

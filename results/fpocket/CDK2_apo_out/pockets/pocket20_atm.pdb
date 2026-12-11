@@ -1,0 +1,36 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    20:
+HEADER 0  - Pocket Score                      : -0.0945
+HEADER 1  - Drug Score                        : 0.0003
+HEADER 2  - Number of alpha spheres           :    15
+HEADER 3  - Mean alpha-sphere radius          : 4.0555
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.4548
+HEADER 5  - Mean B-factor of pocket residues  : 0.8844
+HEADER 6  - Hydrophobicity Score              : 15.6667
+HEADER 7  - Polarity Score                    :     5
+HEADER 8  - Amino Acid based volume Score     : 5.1667
+HEADER 9  - Pocket volume (Monte Carlo)       : 208.3326
+HEADER 10 - Pocket volume (convex hull)       : 3.0874
+HEADER 11 - Charge Score                      :     1
+HEADER 12 - Local hydrophobic density Score   : 1.0000
+HEADER 13 - Number of apolar alpha sphere     :     2
+HEADER 14 - Proportion of apolar alpha sphere : 0.1333
+ATOM   1338  CZ3 TRP A 167      -0.091 -11.798   4.831  0.00  0.00           C 0
+ATOM    711   CE LYS A  88       5.434 -10.215   5.195  0.00  0.00           C 0
+ATOM   1339  CH2 TRP A 167      -0.111 -13.196   4.785  0.00  0.00           C 0
+ATOM   1057  NE2 GLN A 131       5.822 -10.075  -1.056  0.00  0.00           N 0
+ATOM   1316  OG1 THR A 165      -1.405 -11.136  -0.253  0.58  1.07           O 0
+ATOM   1315   CB THR A 165      -0.721 -11.227  -1.506  0.00  0.00           C 0
+ATOM   1337  CZ2 TRP A 167      -1.091 -13.870   4.077  0.00  0.00           C 0
+ATOM   1048   CD PRO A 130       2.014  -5.239   2.340  0.00  0.00           C 0
+ATOM   1056  OE1 GLN A 131       4.231  -8.622  -0.429  0.55  4.29           O 0
+ATOM    710   CD LYS A  88       5.830  -8.748   5.006  0.00  0.00           C 0
+ATOM   1351   OH TYR A 168       0.095  -7.462   3.977  0.78  4.29           O 0
+ATOM   1055   CD GLN A 131       5.414  -8.906  -0.578  0.00  0.00           C 0
+ATOM   1336  CE3 TRP A 167      -1.044 -11.036   4.163  0.00  0.00           C 0
+ATOM   1349  CE2 TYR A 168      -0.832  -7.389   1.775  0.00  0.00           C 0
+TER
+END

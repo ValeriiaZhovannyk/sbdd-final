@@ -1,0 +1,36 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    10:
+HEADER 0  - Pocket Score                      : 0.0440
+HEADER 1  - Drug Score                        : 0.0001
+HEADER 2  - Number of alpha spheres           :    17
+HEADER 3  - Mean alpha-sphere radius          : 3.9165
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.5975
+HEADER 5  - Mean B-factor of pocket residues  : 0.8472
+HEADER 6  - Hydrophobicity Score              : -26.1667
+HEADER 7  - Polarity Score                    :     6
+HEADER 8  - Amino Acid based volume Score     : 4.0000
+HEADER 9  - Pocket volume (Monte Carlo)       : 156.4169
+HEADER 10 - Pocket volume (convex hull)       : 3.3761
+HEADER 11 - Charge Score                      :    -1
+HEADER 12 - Local hydrophobic density Score   : 2.0000
+HEADER 13 - Number of apolar alpha sphere     :     3
+HEADER 14 - Proportion of apolar alpha sphere : 0.1765
+ATOM    468   CB ASP A  60     -14.373  -4.202  12.365  0.00  0.00           C 0
+ATOM    522  OE1 GLN A  66     -14.408  -9.258   9.600  0.68  7.50           O 0
+ATOM    521   CD GLN A  66     -13.761  -8.696  10.467  0.00  0.00           C 0
+ATOM    523  NE2 GLN A  66     -14.277  -8.546  11.657  0.35  2.19           N 0
+ATOM    475    O ASN A  61     -13.289  -2.500   7.104  0.56  1.07           O 0
+ATOM    519   CB GLN A  66     -11.998  -8.030   8.737  0.00  0.00           C 0
+ATOM    472    N ASN A  61     -13.473  -1.970   9.922  0.66  2.19           N 0
+ATOM    480    N GLN A  62     -15.246  -1.439   6.895  0.57  2.19           N 0
+ATOM    467    O ASP A  60     -14.906  -1.273  11.496  0.00  0.00           O 0
+ATOM    466    C ASP A  60     -13.981  -2.014  11.157  0.00  0.00           C 0
+ATOM    474    C ASN A  61     -14.140  -1.748   7.571  0.00  0.00           C 0
+ATOM    481   CA GLN A  62     -15.591  -2.084   5.629  0.00  0.00           C 0
+ATOM   1109   NZ LYS A 142     -14.645  -6.347   4.152  0.00  0.00           N 0
+ATOM    642  OE1 GLU A  82     -12.541  -7.715   5.298  0.40  1.07           O 0
+TER
+END

@@ -65,9 +65,13 @@ The CDK2 benchmark has since been validated against PDB **1HCK** — see
 "Benchmark validation" below. Seed consistency across `model_0..4` came out of
 the same run.
 
-**Next step:** receptor prep (strip ATP/Mg2+, trim low-confidence termini,
-extract the ATP reference ligand, Meeko PDBQT + box), then the ATP redocking
-control, then pocket detection as the unbiased cross-check.
+Receptor prep and P2Rank pocket detection are also done — see those sections.
+
+Pocket detection is done with both P2Rank and fpocket — see those sections.
+
+**Next step:** Meeko PDBQT + box (padding 5 for the ATP redock, 8 for the
+Enamine screen), then the ATP redocking control. DoGSiteScorer remains a manual
+upload and is now optional rather than needed.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -398,6 +402,44 @@ pipeline as actually run.
 
 ## Receptor and ligand preparation
 
+**Done (2026-12-10)** by `scripts/prepare_receptors.py` →
+`results/receptor_prep.csv`, writing `data/prepared/<SYMBOL>_apo.pdb` and
+`<SYMBOL>_ATP_ref.sdf`. The tag is the gene symbol, matched exactly from the job
+CSV — never by prefix.
+
+| Symbol | model | apo | N-term trim | C-term trim | pocket pLDDT before → after |
+|---|---|---|---|---|---|
+| TSSK6 | 273 | 266 (2-267) | 1 (pLDDT 55) | 268-273 (51) | 86.0 → 86.0 |
+| CDK20 | 346 | 304 (1-304) | — | 305-346 (36) | **79.8 → 85.3** |
+| PDIK1L | 341 | 330 (6-335) | 1-5 (45) | 336-341 (54) | 87.1 → 87.1 |
+| SBK2 | 348 | 309 (23-331) | 1-22 (42) | 332-348 (41) | 89.8 → 89.8 |
+| CDK2 | 298 | 298 (1-298) | — | — | 94.1 → 94.1 |
+
+- **CDK20's borderline QC verdict is resolved: 79.8 → 85.3, over the bar.** Its
+  disordered C-terminal tail reaches into the ATP site — Arg305 at 2.8 A and
+  His319 at 2.72 A with pLDDT 37 — so those atoms were being counted in the QC
+  pocket pLDDT and dragging it down. The catalytic geometry was always fine.
+  This is the NIM1K lesson again, and worse: the tail was *inside* the pocket,
+  not 9.4 A away. Trimming a residue that contacts the ligand is correct here,
+  but it must be said in the methods, so the script prints every such residue.
+- **CDK2 needs no trim at all**, and its only sub-70 stretch is 36-42 — the same
+  loop 1HCK could not resolve. Prediction and crystal are disordered in the same
+  place, which is a small extra endorsement of the benchmark.
+- The trim rule is one threshold, AlphaFold's own: walk in from each terminus
+  while the residue's mean pLDDT is < 70, stop at the first confident residue.
+  No per-target tuning. Internal low-confidence loops are left alone — cutting
+  them would break the chain, and they are not what distorts a box.
+- Pre-trim pocket pLDDT reproduces `af3_qc.py` for all five, so the two scripts
+  agree on the pocket definition.
+- The reference ligand's **stereochemistry is read off the AF3 coordinates**
+  (`AssignStereochemistryFrom3D`), not inherited from the SMILES template, then
+  checked against the CCD descriptor. All five are beta-D-ribose. Take bond
+  orders from the flat CCD SMILES; do not trust a SMILES typed from memory, and
+  note the CCD's `SMILES_CANONICAL` carries spurious `[P@]`/`[P@@]` tags, since
+  a phosphate with two OH and one =O is not a stereocentre.
+
+The original recipe, for reference:
+
 1. **Strip ATP and Mg2+** from the model before PrankWeb and before docking.
    The model is holo-like; leaving the ligand in defeats pocket detection.
 2. **Trim low-confidence termini.** Check the pLDDT of the terminal residues and
@@ -454,10 +496,19 @@ The co-folded pose vs the Vina pose is the Report #2 comparison.
 
 Input method **Custom structure** (not "AlphaFold structure", which fetches from
 AFDB by UniProt ID). Upload the apo PDB. Restrict to chains: `A`. Model:
-**AlphaFold model with conservation** — the AlphaFold predictor interprets the
-B-factor column as pLDDT, which is what AF3 files carry, and conservation adds
-orthogonal evidence, since a kinase ATP site is the most conserved surface on
-the protein. It is slower because it builds an MSA.
+**AlphaFold model with conservation**, and conservation adds orthogonal
+evidence, since a kinase ATP site is the most conserved surface on the protein.
+It is slower because it builds an MSA.
+
+**Why the AlphaFold model, stated correctly.** An earlier note here claimed the
+AlphaFold predictor "interprets the B-factor column as pLDDT". It does not.
+`config/alphafold.groovy` is the default config with the `bfactor` feature
+*removed* — `features = ["chem","volsite","protrusion"]`. The default model was
+trained with crystallographic B-factors as a feature; an AF3 file carries pLDDT
+in that column, where high means confident rather than mobile, so the feature
+would be read backwards. The AlphaFold model drops it instead of reinterpreting
+it. Use the AlphaFold config for predicted structures because the feature is
+absent, not because it is remapped.
 
 Success criterion: the top-ranked pocket overlaps the co-folded ATP position and
 the catalytic residues. If a surface groove outranks it, suspect a disordered
@@ -481,6 +532,121 @@ Three free tools, chosen 2026-12-10:
 Agreement across a geometric, an ML and a druggability method is a far stronger
 claim than PrankWeb alone. Use the web server at `prankweb.cz` (now version 4)
 only if the conservation feature is wanted, which the CLI needs extra setup for.
+
+### Measured (2026-12-10): P2Rank
+
+`scripts/pocket_detection.py` → `results/pocket_detection.csv`. P2Rank **2.5.1**
+(pinned; 2.6 is documented but only an alpha exists), config `alphafold`, run
+locally on Java 21, raw output in `results/p2rank/<SYMBOL>/`. Install lives in
+`tools/`, which is gitignored — re-download and the version is recorded here and
+in each run's `params.txt`.
+
+```bash
+tools/p2rank-2.5.1/p2rank_2.5.1/prank predict \
+    -f data/prepared/<SYMBOL>_apo.pdb -c alphafold -o results/p2rank/<SYMBOL>
+```
+
+| Symbol | pockets | ATP pocket rank | recall | score | prob | centre→ATP | margin |
+|---|---|---|---|---|---|---|---|
+| TSSK6 | 5 | **1** | 0.87 | 22.58 | 0.829 | 2.5 A | 5.7x |
+| CDK20 | 4 | **1** | 0.85 | 18.92 | 0.763 | 2.7 A | 10.1x |
+| PDIK1L | 5 | **1** | 0.75 | 14.63 | 0.646 | 2.7 A | 1.7x |
+| SBK2 | 5 | **1** | 0.84 | 20.41 | 0.793 | 2.7 A | 5.2x |
+| CDK2 | 7 | **1** | **1.00** | 23.66 | 0.844 | 2.4 A | 10.0x |
+
+**All five rank the ATP site first.** The benchmark recovers the ATP-contact set
+perfectly (recall 1.00), which validates the scoring as well as the prediction.
+
+- `recall` is the fraction of apo residues within 4.5 A of the co-folded ATP that
+  the pocket recovers — the primary measure. Centre-to-ATP distance is secondary:
+  a pocket centre is a centroid of surface points and ATP is elongated, so 2.5 A
+  is a hit, not a miss.
+- **Report the margin, not just the rank.** PDIK1L is ranked first by 1.7x where
+  CDK20 and CDK2 lead by 10x, and it has the lowest recall and probability. Still
+  a pass, but the weakest of the five, and worth saying so rather than reporting
+  five uniform successes.
+- Score the pockets by building each path from the **exact** symbol. A glob on
+  `CDK2*` picks up CDK20.
+- Say in the report that the box came from the co-folded ATP and that detection
+  is an independent check. Detection was run on the apo receptor with no ligand
+  in the input, which is what makes the check unbiased.
+
+### Measured (2026-12-11): fpocket
+
+fpocket **4.2.2**, built from source — it is not packaged for Ubuntu 24.04.
+Source in `tools/fpocket-src`, binaries in its `bin/` (no `make install`, so no
+root). Needs `libnetcdf` and `libstdc++`, both already present. fpocket writes
+its output directory beside its input, hence the copy into `results/fpocket/`:
+
+```bash
+cd tools/fpocket-src && make -j4          # binaries land in bin/
+cp data/prepared/<SYMBOL>_apo.pdb results/fpocket/
+tools/fpocket-src/bin/fpocket -f results/fpocket/<SYMBOL>_apo.pdb
+```
+
+| Symbol | pockets | rank by drug. | rank by its Score | recall | drug. | best other drug. | centre→ATP |
+|---|---|---|---|---|---|---|---|
+| TSSK6 | 19 | **1** | 19 | 1.00 | 0.295 | 0.014 | 2.2 A |
+| CDK20 | 24 | **1** | 2 | 0.85 | 0.537 | 0.007 | 2.5 A |
+| PDIK1L | 25 | 3 | 20 | 0.90 | 0.043 | 0.633 | 1.9 A |
+| SBK2 | 22 | 4 | 22 | 0.92 | 0.094 | 0.501 | 3.0 A |
+| CDK2 | 24 | **1** | 2 | 0.96 | 0.577 | 0.212 | **0.6 A** |
+
+**Separate "locates it" from "ranks it first" — fpocket does the first much
+better than the second.** It finds the ATP site in all five (recall 0.85-1.00,
+centre 0.6-3.0 A, and for CDK2 its centre is closer than P2Rank's), but ranks it
+first in only 3 of 5.
+
+- **fpocket's pocket numbering is its default `Score` order, which is not a
+  druggability ranking.** Ranked that way the ATP site comes 19th, 2nd, 20th,
+  22nd, 2nd — near-useless. Ranked by **Druggability Score**, which fpocket's
+  own documentation points to for drug targets, it is 1st in TSSK6, CDK20 and
+  the CDK2 benchmark. Report which ranking is being used; the gap between the
+  two columns is itself the finding.
+- **Never take a ratio margin on fpocket's `Score`: it is signed and goes
+  negative** (-0.20, -0.06, -0.37 here), so a ratio of it is meaningless. The
+  script reports the ATP pocket's measure and the best competing pocket's
+  measure instead. An earlier version divided the two and produced nonsense.
+- **The "false pocket from a disordered region" explanation was tested and does
+  not hold.** The pockets that outrank ATP in PDIK1L and SBK2 are well-modelled:
+  mean pLDDT 89.5 and 95.2, minima 76.9 and 86.0. They are real surface
+  cavities in the C-lobe, not prediction artifacts. Do not reach for that
+  heuristic here without checking it.
+- *Uncertain, offered as a hypothesis and not a conclusion:* fpocket's
+  druggability favours small enclosed cavities, and in each case the rival is
+  a third to a half the size of the ATP pocket (13-16 residues against 30-35)
+  while an apo kinase ATP cleft is open and solvent-exposed with the hinge
+  empty. The same small-cavity rival appears for CDK2 (pocket 15, 0.212); CDK2
+  wins only because its own ATP cleft scores 0.577. The pattern is uniform
+  across targets, which is what a method bias looks like, but this has not been
+  tested and should not be asserted in the report.
+
+### Consensus across the two methods
+
+- Both rank the ATP site first: **3/5** — TSSK6, CDK20, CDK2.
+- Both locate it at recall >= 0.8: **4/5**; PDIK1L misses only on P2Rank's 0.75.
+- **PDIK1L is independently the weakest on both methods**, which is the most
+  useful thing the second opinion bought. P2Rank: lowest recall 0.75, lowest
+  probability 0.646, thinnest margin 1.7x. fpocket: druggability 0.043 against a
+  rival's 0.633. Two unrelated algorithms agreeing on which target is weakest is
+  worth more than either verdict alone.
+- And there is a structural reason, which the QC metric could not see: PDIK1L has
+  **four residues at pLDDT 44-54 within 6.0-7.5 A of the co-folded ATP**
+  (Phe214, Thr217, Ala218, Cys219 — part of the internal 198-220 low-confidence
+  loop, which is not a terminus and so was correctly not trimmed). They sit
+  *outside* the 4.5 A pocket cut, so its pocket pLDDT of 87.1 looks clean while
+  the pocket rim is not. CDK2 has zero sub-70 residues within 8 A; CDK20 has six
+  but all mild (61-68); SBK2 one (Tyr73, 65). Treat PDIK1L's docking results
+  with more caution than the other three and say why.
+
+### Still outstanding
+
+- **DoGSiteScorer** — `proteins.plus`, no CLI, so it is a manual upload of each
+  apo PDB. It sends the unpublished predicted structures to a third party, so
+  ask before uploading. Partly superseded: fpocket's Druggability Score already
+  supplies the 0-1 druggability number that was the reason for wanting it, so
+  this is now a third opinion rather than a missing capability. CDK2 alone could
+  be submitted as a method check without exposing anything unpublished.
 
 ## Writing style for this repo
 

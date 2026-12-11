@@ -1,0 +1,6 @@
+job,symbol,role,n_res_model,n_res_apo,apo_span,n_trim_nterm,trim_nterm,n_trim_cterm,trim_cterm,trim_nterm_plddt,trim_cterm_plddt,pocket_plddt_before,pocket_atoms_before,pocket_plddt_after,pocket_atoms_after,pocket_plddt_delta,n_trimmed_near_atp,trimmed_near_atp,mg_stripped,ref_formula,ref_stereo_matches_ccd,ref_n_atoms
+TSSK6_1-273_ATP_Mg,TSSK6,target,273,266,2-267,1,1-1,6,268-273,54.7,51.4,86.0,56,86.0,56,0.0,0,,True,C10H16N5O13P3,True,47
+CDK20_1-346_ATP_Mg,CDK20,target,346,304,1-304,0,,42,305-346,,35.6,79.8,63,85.3,54,5.5,2,ARG305@2.8A/pLDDT69.5; HIS319@2.72A/pLDDT37.3,True,C10H16N5O13P3,True,47
+PDIK1L_1-341_ATP_Mg,PDIK1L,target,341,330,6-335,5,1-5,6,336-341,44.5,53.9,87.1,64,87.1,64,0.0,0,,True,C10H16N5O13P3,True,47
+SBK2_1-348_ATP_Mg,SBK2,target,348,309,23-331,22,1-22,17,332-348,41.9,41.4,89.8,75,89.8,75,0.0,0,,True,C10H16N5O13P3,True,47
+CDK2_1-298_ATP_Mg,CDK2,benchmark,298,298,1-298,0,,0,,,,94.1,66,94.1,66,0.0,0,,True,C10H16N5O13P3,True,47

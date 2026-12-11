@@ -76,3 +76,24 @@ data/structures/afdb/
 data/af3_models/*/msas/
 data/af3_models/*/templates/
 data/af3_models/*/*_full_data_*.json
+
+# Third-party tool installs (re-downloadable; pin the version in CLAUDE.md)
+# P2Rank 2.5.1 tarball + extraction, fpocket source checkout
+tools/
+
+# P2Rank visualizations are regenerable PyMOL scripts and structure copies;
+# keep the predictions/residues CSVs, params.txt and run.log
+results/p2rank/*/visualizations/
+
+# fpocket: keep the info file and per-pocket atom PDBs that pocket_detection.py
+# parses; the PyMOL/VMD scripts, the concatenated out.pdb and the input copy are
+# regenerable
+results/fpocket/*.pdb
+results/fpocket/*_out/*.pml
+results/fpocket/*_out/*.tcl
+results/fpocket/*_out/*_PYMOL.sh
+results/fpocket/*_out/*_VMD.sh
+results/fpocket/*_out/*_out.pdb
+# alpha-sphere vertices are not parsed by anything here
+results/fpocket/*_out/*_pockets.pqr
+results/fpocket/*_out/pockets/*_vert.pqr

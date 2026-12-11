@@ -1,0 +1,36 @@
+HEADER
+HEADER This is a pdb format file writen by the programm fpocket.                 
+HEADER It represents the atoms contacted by the voronoi vertices of the pocket.  
+HEADER                                                                           
+HEADER Information about the pocket    13:
+HEADER 0  - Pocket Score                      : 0.0287
+HEADER 1  - Drug Score                        : 0.0003
+HEADER 2  - Number of alpha spheres           :    19
+HEADER 3  - Mean alpha-sphere radius          : 4.0195
+HEADER 4  - Mean alpha-sphere Solvent Acc.    : 0.6234
+HEADER 5  - Mean B-factor of pocket residues  : 0.8557
+HEADER 6  - Hydrophobicity Score              : -22.6000
+HEADER 7  - Polarity Score                    :     4
+HEADER 8  - Amino Acid based volume Score     : 3.6000
+HEADER 9  - Pocket volume (Monte Carlo)       : 145.1922
+HEADER 10 - Pocket volume (convex hull)       : 0.5042
+HEADER 11 - Charge Score                      :     0
+HEADER 12 - Local hydrophobic density Score   : 5.0000
+HEADER 13 - Number of apolar alpha sphere     :     6
+HEADER 14 - Proportion of apolar alpha sphere : 0.3158
+ATOM   2050   CG GLN A 260     -15.310  18.032 -12.780  0.00  0.00           C 0
+ATOM   2041    O PRO A 259     -10.527  18.453 -13.866  0.79  3.21           O 0
+ATOM   2046   CA GLN A 260     -12.803  17.377 -12.704  0.00  0.00           C 0
+ATOM   2045    N GLN A 260     -12.589  17.629 -14.128  0.00  0.00           N 0
+ATOM   2040    C PRO A 259     -11.457  18.171 -14.608  0.00  0.00           C 0
+ATOM   2042   CB PRO A 259     -12.037  19.648 -16.575  0.00  0.00           C 0
+ATOM   2053  NE2 GLN A 260     -16.319  19.163 -14.689  0.65  7.66           N 0
+ATOM   2259  NE2 GLN A 286     -16.996  20.508 -11.577  0.00  0.00           N 0
+ATOM   2071   CB ASP A 263      -9.498  19.715 -10.870  0.00  0.00           C 0
+ATOM   2072   CG ASP A 263      -9.456  20.705  -9.700  0.00  0.00           C 0
+ATOM   2258  OE1 GLN A 286     -16.714  21.511  -9.692  0.69  6.43           O 0
+ATOM   2257   CD GLN A 286     -16.879  20.474 -10.280  0.00  0.00           C 0
+ATOM   2249  CE1 HIS A 285     -12.184  17.918  -8.029  0.00  0.00           C 0
+ATOM   2074  OD2 ASP A 263     -10.180  20.474  -8.717  0.57  3.21           O 0
+TER
+END

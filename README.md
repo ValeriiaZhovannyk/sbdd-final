@@ -415,6 +415,8 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/make_af3_inputs.py` | `data/af3_inputs/*.json`, `results/af3_jobs*.csv` |
 | `scripts/af3_qc.py` | `results/af3_qc.csv` |
 | `scripts/validate_cdk2_1hck.py` | `results/cdk2_1hck_validation.csv`, `data/structures/cdk2_model_0_on_1hck.cif` |
+| `scripts/prepare_receptors.py` | `results/receptor_prep.csv`, `data/prepared/*_apo.pdb`, `*_ATP_ref.sdf` |
+| `scripts/pocket_detection.py` | `results/pocket_detection.csv` |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
@@ -434,6 +436,29 @@ uv run python scripts/apply_biology_filter.py
 uv run python scripts/make_af3_inputs.py --queue biology --benchmark CDK2
 uv run python scripts/af3_qc.py
 uv run python scripts/validate_cdk2_1hck.py
+uv run python scripts/prepare_receptors.py
+uv run python scripts/pocket_detection.py
+```
+
+Pocket detection needs P2Rank and fpocket run first; neither is a Python
+dependency, and both live in the gitignored `tools/`.
+
+P2Rank is pinned at **2.5.1** (its README documents 2.6, but only an alpha
+exists) and needs Java 17+:
+
+```bash
+tools/p2rank-2.5.1/p2rank_2.5.1/prank predict \
+    -f data/prepared/<SYMBOL>_apo.pdb -c alphafold -o results/p2rank/<SYMBOL>
+```
+
+fpocket **4.2.2** is not packaged for Ubuntu 24.04, so it is built from source
+(`libnetcdf` and `libstdc++` needed; no `make install`, so no root). It writes
+its output beside its input, hence the copy:
+
+```bash
+cd tools/fpocket-src && make -j4
+cp data/prepared/<SYMBOL>_apo.pdb results/fpocket/
+tools/fpocket-src/bin/fpocket -f results/fpocket/<SYMBOL>_apo.pdb
 ```
 
 The last two need the AF3 outputs extracted from `data/af3_outputs/` into
