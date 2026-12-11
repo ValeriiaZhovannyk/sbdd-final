@@ -21,15 +21,25 @@ the Vina redocked pose feed directly.
 | 3 | Tiering & redundancy | pairwise alignment vs solved kinases | done |
 | 4 | Pre-AF3 sanity check | AlphaFold DB pLDDT | done |
 | 5 | Biology triage | manual curation vs `biology-filter.md` | done |
-| 6 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | **5 jobs approved, not submitted** |
-| 7 | Model QC | pocket pLDDT, ligand ipTM, clashes | not started |
-| 8 | Pocket detection | PrankWeb | not started |
-| 9 | Receptor/ligand prep | Meeko | not started |
-| 10 | Virtual screen + redock | AutoDock Vina | not started |
-| 11 | Affinity | PRODIGY-LIG | not started |
+| 6 | Structure prediction | AlphaFold3 + ATP + Mg<sup>2+</sup> | done, 5 jobs |
+| 7 | Model QC | pocket pLDDT, ligand ipTM, clashes | done |
+| 7b | Benchmark validation | CDK2 model vs PDB 1HCK | done — ATP RMSD **0.39 Å** |
+| 8 | Receptor/ligand prep | gemmi + RDKit, then Meeko | done |
+| 9 | Pocket detection | P2Rank 2.5.1 + fpocket 4.2.2 | done (DoGSiteScorer optional, not run) |
+| 10 | Ligand library | Enamine hinge binders, 24,000 | prepared & filtered |
+| 11 | ATP redock control | AutoDock Vina 1.2.5 | done — see "Docking" |
+| 12 | Docking vs co-folding (Report #2) | Vina vs AF3 | done — see "Docking" |
+| 13 | Virtual screen | AutoDock Vina, padding-8 boxes | **not started** |
+| 14 | Focused re-dock of hits | Vina, higher exhaustiveness | not started |
+| 15 | Affinity | PRODIGY-LIG | not started |
 
-Stages 7-11 are documented in `CLAUDE.md` (QC bars, prep conventions, docking
-commands, PrankWeb settings) from an earlier round and are reused as-is.
+Stage 7b is not in the original plan: every target was selected for having **no**
+experimental structure, so a benchmark with a crystal had to be added or nothing
+downstream could be checked against anything. See "Why there is a benchmark job".
+
+`CLAUDE.md` carries the conventions and the lessons behind each stage — QC bars,
+the trim rule, pocket-detection settings, the RMSD conventions and the
+environment gotchas.
 
 ---
 
@@ -483,6 +493,144 @@ few minutes: it aligns every candidate against 355 reference kinases.
 
 ---
 
+## Receptor preparation
+
+`scripts/prepare_receptors.py` → `results/receptor_prep.csv`. Strips ATP and
+Mg<sup>2+</sup>, trims low-confidence termini, and writes the co-folded ATP back
+out as a reference ligand (`data/prepared/<SYMBOL>_apo.pdb`, `_ATP_ref.sdf`).
+
+One trim rule, AlphaFold's own threshold: walk in from each terminus while the
+residue's mean pLDDT is < 70 and stop at the first confident residue. No
+per-target tuning. Internal low-confidence loops are left alone — cutting them
+would break the chain, and they are not what distorts a docking box.
+
+| Symbol | model | apo | N-term trim | C-term trim | pocket pLDDT |
+|---|---|---|---|---|---|
+| TSSK6 | 273 | 266 (2–267) | 1 | 268–273 | 86.0 → 86.0 |
+| CDK20 | 346 | 304 (1–304) | — | 305–346 | **79.8 → 85.3** |
+| PDIK1L | 341 | 330 (6–335) | 1–5 | 336–341 | 87.1 → 87.1 |
+| SBK2 | 348 | 309 (23–331) | 1–22 | 332–348 | 89.8 → 89.8 |
+| CDK2 | 298 | 298 (1–298) | — | — | 94.1 → 94.1 |
+
+**This resolved CDK20's borderline QC verdict.** Its disordered C-terminal tail
+reaches *into* the ATP site — Arg305 at 2.8 Å and His319 at 2.72 Å with pLDDT 37
+— so those atoms were being counted in the pocket mean and dragging it under the
+bar. The catalytic geometry was never the problem. Trimming a residue that
+contacts the ligand is correct here but has to be stated, so the script prints
+every such residue.
+
+CDK2 needed no trim, and its only sub-70 stretch is 36–42 — the same loop 1HCK
+could not resolve. Prediction and crystal are disordered in the same place.
+
+## Pocket detection
+
+The co-folded ATP already defines the docking box, so pocket detection is **not**
+needed to dock. Its value is as an unbiased check: does a method that never saw
+the ligand rank the ATP site first? The receptors handed to both tools contain
+zero `HETATM` records.
+
+`scripts/pocket_detection.py` → `results/pocket_detection.csv`.
+
+| Symbol | P2Rank rank | recall | fpocket rank (druggability) | recall |
+|---|---|---|---|---|
+| TSSK6 | **1** | 0.87 | **1** | 1.00 |
+| CDK20 | **1** | 0.85 | **1** | 0.85 |
+| PDIK1L | **1** | 0.75 | 3 | 0.90 |
+| SBK2 | **1** | 0.84 | 4 | 0.92 |
+| CDK2 | **1** | **1.00** | **1** | 0.96 |
+
+P2Rank 2.5.1 (config `alphafold`) ranks the ATP site first in all five; the
+benchmark recovers the contact set perfectly, which validates the scoring as well
+as the prediction. fpocket 4.2.2 **locates** the site in all five (recall
+0.85–1.00, centre 0.6–3.0 Å) but **ranks** it first in only three.
+
+Two things worth stating in the methods:
+
+- fpocket's pocket *numbering* is its default `Score` order, which is not a
+  druggability ranking and buries the ATP site at 19th–22nd. Ranked by
+  Druggability Score, which fpocket's own documentation recommends for drug
+  targets, it is first in three. Report which ranking is used.
+- The pockets that outrank ATP in PDIK1L and SBK2 are **not** disordered-region
+  artifacts — mean pLDDT 89.5 and 95.2. They are real C-lobe cavities. A
+  small-cavity bias in the druggability score is the obvious suspect (13–16
+  residues against the ATP pockets' 30–35), but that is untested and is recorded
+  as a hypothesis, not a conclusion.
+
+**PDIK1L is independently the weakest target on both methods** — lowest P2Rank
+recall, thinnest margin, and an fpocket druggability of 0.043 against a rival's
+0.633. There is a structural reason the QC metric could not see: four residues at
+pLDDT 44–54 sit 6.0–7.5 Å from the ATP, just *outside* the 4.5 Å pocket cut, so
+its pocket pLDDT of 87.1 reads clean while the rim does not. CDK2 has no sub-70
+residue within 8 Å. Dock PDIK1L with more caution.
+
+DoGSiteScorer was not run: no CLI, so it means uploading unpublished predicted
+structures to a third party. It is now optional rather than missing, since
+fpocket already supplies a 0–1 druggability number.
+
+## Docking: the control and Report #2
+
+Two separate things, deliberately split into two scripts sharing one RMSD module
+so they must measure identically.
+
+**Only CDK2 is a control.** It has a crystal, so both methods can be scored
+against experiment. The other four were selected for having no structure, so for
+them a redock reports method *agreement*, not accuracy — a low RMSD could equally
+be two methods failing the same way. They are not a validation; they are Report
+#2's deliverable.
+
+### The control — `scripts/atp_redock_control.py`
+
+1HCK is superposed onto the apo model on the 22 pocket CA atoms (0.33 Å) and the
+**crystal** ATP is carried into the model frame. The crystal moves; the docked
+pose is never touched, because moving it is what would hide a placement error.
+
+| comparison | whole | adenine |
+|---|---|---|
+| AF3 co-fold vs crystal | **0.39** | 0.23 |
+| Vina **top-scored** vs crystal | 2.42 | **2.84 — fails the 2 Å bar** |
+| Vina best-by-adenine (pose 4 of 9) | 1.97 | **0.34** |
+| Vina best-by-whole (pose 7 of 9) | **0.42** | 0.39 |
+
+**Vina's search succeeded and its scoring function failed.** Two of the nine
+poses have essentially correct adenine, at ranks 4 and 7, while the top-ranked
+pose sits 2.84 Å out — and the whole ensemble spans 0.34 kcal/mol, inside Vina's
+own error, so the ranking is effectively noise. Expected for a 4− ligand scored
+without an electrostatic term, but now quantified.
+
+So: **judge a redock on whether the reference pose appears in the ensemble, not
+on whether Vina ranked it first.**
+
+### Report #2 — `scripts/docking_vs_cofolding.py`
+
+| Symbol | top adenine | ranked 1st? | best adenine | its rank |
+|---|---|---|---|---|
+| TSSK6 | 0.99 | yes | 0.78 | 5/9 |
+| CDK20 | 2.91 | no | 1.12 | **9/9** |
+| PDIK1L | 1.02 | yes | 1.02 | 1/9 |
+| SBK2 | 0.46 | yes | 0.46 | 1/9 |
+
+The co-folded pose is **present in Vina's ensemble for all five targets**
+(adenine 0.34–1.12 Å) but ranked first for only three. CDK20's agreeing pose is
+ranked dead last of nine — not a method disagreement, but the same ranking
+failure the control exposes. Without the control, CDK20 would have been written
+up as docking and co-folding disagreeing.
+
+Whole-molecule RMSD is dominated by the triphosphate throughout (3.20–6.77 Å
+against adenine's 0.46–2.91): the receptor PDBQT has no Mg<sup>2+</sup>, so there
+is nothing to chelate. Judge adenine first.
+
+**Headline: comparable sampling accuracy, very different ability to identify the
+right answer.** Co-folding gets there in one shot; docking gets there too but
+cannot say which of its nine answers it is. This is also why the screen must not
+be ranked on Vina score alone, and why the focused re-dock of hits matters.
+
+### Reproducibility caveat
+
+`vina --seed 42` is reproducible only for a fixed binary version **and** a fixed
+thread count, because Vina splits its search across CPUs. All five targets must
+be docked in one environment, or the control cannot license reading the four.
+~14 min per target at exhaustiveness 32 (Vina 1.2.5, 9 poses).
+
 ## Ligand library
 
 `Enamine_Kinase_Hinge_Binders_Library_plated_24000cmpds_20261025` — 24,000
@@ -580,6 +728,7 @@ Note that `uv sync` prunes anything the lockfile does not list, so every
 dependency must be declared — including `scipy`, which `meeko` imports but does
 not declare, and `ipykernel`, which `playground.ipynb` needs.
 
-See `CLAUDE.md` for the downstream conventions: AF3 model QC bars, receptor and
-ligand preparation, Vina commands and the positive control, PrankWeb settings,
-and the environment gotchas.
+See `CLAUDE.md` for the downstream conventions and the hard-won lessons: AF3
+model QC bars, receptor and ligand preparation, pocket-detection settings for
+P2Rank and fpocket, the Vina commands, the RMSD conventions, and the environment
+gotchas.

@@ -11,7 +11,8 @@ Pipeline:
 
 1. Target selection from Pharos (IDG / Illuminating the Druggable Genome).
 2. AlphaFold3 structure prediction, co-folded with ATP + Mg2+.
-3. Pocket detection with PrankWeb.
+3. Pocket detection — P2Rank CLI + fpocket, not the PrankWeb web server
+   (same engine as P2Rank; see "Pocket detection").
 4. Enamine ligand subset chosen to fit the pocket.
 5. Virtual screen with AutoDock Vina.
 6. Focused re-dock of the hits at higher exhaustiveness.
@@ -31,7 +32,7 @@ hypothesis.
 Everything downstream of selection (the scripts, the QC criteria, the gotchas)
 still applies and should be reused rather than rewritten.
 
-## Where the project stands (2026-12-10)
+## Where the project stands (2026-12-11)
 
 Target selection is **finished**. AF3 has run on the approved queue and the
 models have passed QC. See `README.md` for the full write-up with the selection
@@ -322,8 +323,10 @@ PAE matrices are ignored and only the CIFs and confidence summaries are kept.
 - Every model places the same canonical adenine pair — N1 to a backbone N, N6 to
   the backbone O two residues earlier — so no target has a scrambled pocket.
 - **CDK20 is borderline, not broken**: 79.8 against a bar of 80, with
-  `fraction_disordered` 0.10. Its catalytic geometry is fine. Re-judge the pocket
-  after trimming the disordered tail.
+  `fraction_disordered` 0.10. Its catalytic geometry is fine. **Re-judged after
+  the trim and it clears the bar: 85.3** — see "Receptor and ligand
+  preparation". The 79.8 in this table is the untrimmed model and is kept as the
+  QC record, not as the current verdict.
 - Report which checks failed, never a single coarse grade. A collapsed grade once
   ranked CDK20 (0.2 below bar) worse than a model whose Mg2+ looked 31 A out.
 
@@ -446,7 +449,8 @@ CSV — never by prefix.
 
 The original recipe, for reference:
 
-1. **Strip ATP and Mg2+** from the model before PrankWeb and before docking.
+1. **Strip ATP and Mg2+** from the model before pocket detection and before
+   docking.
    The model is holo-like; leaving the ligand in defeats pocket detection.
 2. **Trim low-confidence termini.** Check the pLDDT of the terminal residues and
    their distance to the ATP site. In the NIM1K model the C-terminal CaaX tail
