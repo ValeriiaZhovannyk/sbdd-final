@@ -79,44 +79,60 @@ screen sets — see "Ligand library: preparation and filtering".
 Receptor PDBQT + boxes, the CDK2 control and the docking-vs-co-folding
 comparison are done - see "Docking and validation".
 
-**Next step:** the virtual screen itself, using the padding-8 boxes and the
-filtered per-target screen sets. DoGSiteScorer remains a manual upload and is
-optional rather than needed.
+**Top-ranked target: TSSK6** (chosen 2026-12-11). Tier-1 biology (non-hormonal
+male contraception, inhibition is the goal, testis-restricted so no
+disease-state safety burden) and **the only one of the four that fails no
+criterion** - see `results/figures/fig09_why_tssk6.png` for the scorecard. SBK2
+models better and CDK20 scores more druggable, but SBK2 and PDIK1L are tier 2
+with unclear directionality, and CDK20 fails the docking rank test and needed a
+trim that removed residues contacting the ligand. CDK20 is the clear second and
+the better *disease* story if the poster wants oncology; that is a
+presentational call, and all three of its caveats are statable.
+
+**Next step:** the virtual screen itself. Ligands are converted and waiting;
+what is unsettled is the hardware (see the cost note below).
+
+**Dropped by decision (2026-12-11), do not resurrect:** DoGSiteScorer, and
+pruning the out-of-scope round-1 models. Neither is wanted.
 
 ### What is left to do, in order
 
-1. **Convert the screen sets to PDBQT.** The 3D shards are SDF; Vina needs
-   PDBQT. Meeko does this in batch and nothing has been converted yet:
-   `mk_prepare_ligand.py -i data/enamine/screen_3d/shard_XX.sdf --multimol_outdir <dir>`.
-   Only the ligands in a target's screen set need converting, not all 23,956.
-2. **Measure the screen's cost before committing to it.** 10,694 ligands x 5
-   targets is roughly **53,000 docking runs**. The ATP control took ~12 min for
-   a single ligand at `--exhaustiveness 32`, though ATP is a worst case at 15
-   torsions and the filtered library is capped at <= 8 rotatable bonds. Time a
-   few dozen real screen ligands against CDK2 at screening exhaustiveness
-   first; a back-of-envelope 30-60 s per ligand still puts this at days of wall
-   time on 4 cores.
-3. **Decide where it runs.** A cloud run has a data problem that must be solved
-   before anything is launched, not during: neither the library (70 MB) nor the
-   3D shards (92 MB) are in git, and the library download is account-gated at
-   Enamine, so a cloud session cannot fetch or regenerate its own inputs, and
-   ~92 MB of results cannot come back through git either. Settle file transport
-   first. The *preparation* step is a poor cloud candidate for the same reason
-   and is anyway only ~1 h locally.
+1. ~~Convert the screen sets to PDBQT.~~ **Done** - see "Ligand PDBQT
+   conversion". All 10,694 converted, zero failures, and TSSK6's set is a strict
+   superset of the other four, so the one conversion serves every target.
+2. **The screen's cost is the open problem.** Scaling from the ATP redock (857 s
+   at exhaustiveness 32, 15 torsions, 7,530 A^3 box, 4 cores): drop to
+   exhaustiveness 8 (/4), a median 5-torsion ligand instead of 15 (/~2), a
+   padding-8 box 2.2x the volume (x~1.5) gives **~1-3 min per ligand on 4
+   cores**. At 53,500 runs that is **~5,000-10,000 core-hours** - 2-3 months on
+   this machine, and still 2-3 weeks on 16 cores. **Do not derive this by
+   running a pilot;** the ATP measurement is sufficient and a pilot costs real
+   CPU. A Claude Code cloud session is a dev container, not a batch cluster, so
+   it frees the laptop without changing the arithmetic. The levers that matter,
+   in order of payoff: a GPU engine (Vina-GPU / Uni-Dock, 10-50x), screening 3
+   targets rather than 5, diversity-selecting the library to ~2-3k, and a
+   smaller box.
+3. **A cloud run still has a data problem.** `data/enamine/` is gitignored - 77 MB
+   of 3D shards, 43 MB of PDBQT, and a 59.8 MB raw SDF that is account-gated at
+   Enamine. A cloud session starts from the pushed branch and would have the
+   scripts and receptors but **nothing to dock**, and cannot regenerate the
+   library because the raw input is untracked too. Settle file transport first.
 4. **Screen, then re-dock the hits at higher exhaustiveness** (pipeline step 6).
+   Screen parameters, standard two-tier practice: `--exhaustiveness 8
+   --num_modes 3 --energy_range 3 --seed 42 --cpu 1` (one ligand per core,
+   parallelised across ligands), padding-8 box, rigid receptor, default 0.375 A
+   spacing. Re-dock hits at `--exhaustiveness 32-64 --num_modes 9`.
 5. **Re-dock hits with `--stereo all`.** 8,730 of the screened compounds were
    docked in an arbitrary configuration; a hit among them means nothing about a
    specific enantiomer until this is done. This is the single most important
    caveat in the whole ligand pipeline.
 6. **Check the CDK2 hits against ChEMBL.** CDK2 is in the screen as its positive
    control precisely so this is possible; a ChEMBL connector is available.
-7. **PRODIGY-LIG** affinity characterisation (pipeline step 7), not started.
-   Note it is PRODIGY-**LIG**, not plain PRODIGY.
-
-**Ordering dependency:** `filter_library.py` reads
-`results/ligand_library_prep.csv` and must be re-run after
-`prepare_ligand_library.py`, or the screen sets will name ligands that have no
-3D structure.
+7. ~~PRODIGY-LIG~~ **validated, not yet applied** - see "PRODIGY-LIG". It is
+   installed and its behaviour is characterised; what remains is running it on
+   real hits once the screen produces them.
+8. **Poster figures exist** - `results/figures/`, nine panels plus two PyMOL
+   scripts, each regenerable from the CSVs. See that folder's README.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -148,6 +164,7 @@ data/af3_models/        unzipped AF3 job folders (one per job)
 data/prepared/          apo receptors, reference ligands, PDBQT, box files
 data/enamine/           Enamine library, 3D shards and screen sets (gitignored)
 results/                CSV outputs of the selection and QC steps
+results/figures/        poster figures + pml/ render scripts (tracked)
 scripts/                standalone scripts
 ```
 
@@ -800,6 +817,122 @@ geometry, not affinity.
 
 The co-folded pose vs the Vina pose is the docking-vs-co-folding comparison.
 
+## Seed consistency of the co-folded pose
+
+**Measured (2026-12-11)**, `scripts/seed_consistency.py` ->
+`results/seed_consistency.csv`. `af3_qc.py` judged only `model_0`, which then
+does two load-bearing jobs: it is the reference the docking comparison is
+measured against, *and* via `--box_enveloping` it defines every docking box.
+Both rested on one seed until this was checked.
+
+Each seed is superposed on `model_0` over the pocket CA atoms (the same 4.5 A
+cut used everywhere) and its ATP carried into `model_0`'s frame, then measured
+with `ligand_rmsd.rmsd_in_place` so the numbers are comparable to every other
+RMSD here.
+
+Worst RMSD against `model_0` across seeds 1-4:
+
+| Symbol | adenine max | adenine mean | triphosphate max | pocket CA max |
+|---|---|---|---|---|
+| TSSK6 | 0.53 | 0.23 | **3.32** | 0.95 |
+| CDK20 | 0.26 | 0.17 | 2.69 | 0.53 |
+| PDIK1L | 0.48 | 0.38 | 2.05 | 0.20 |
+| SBK2 | 0.15 | 0.10 | 0.72 | 0.26 |
+| CDK2 (benchmark) | 0.19 | 0.08 | 0.14 | 0.19 |
+
+- **The adenine pose is reproducible everywhere (<= 0.53 A), so `model_0` is not
+  a lucky draw** and both the comparison reference and the box are safe.
+- **The triphosphate is not** - up to 3.32 A on TSSK6. This is an *independent*
+  reason to judge adenine first, on top of the missing-Mg2+ argument that
+  applies to docking: here Mg2+ **is** present in the AF3 models and the
+  triphosphate still wanders, so it is intrinsically the uncertain part rather
+  than an artifact of receptor prep.
+- This measures **agreement between seeds, not accuracy**. All five could be
+  wrong the same way - the same logic as method agreement in
+  `docking_vs_cofolding.py`. The CDK2 row is the only one with a crystal behind
+  it, and it is the tightest of the five.
+
+## Ligand PDBQT conversion
+
+**Measured (2026-12-11)**, `scripts/prepare_screen_pdbqt.py` ->
+`results/screen_pdbqt_prep.csv`, writing
+`data/enamine/screen_pdbqt/<SYMBOL>/<catalog_id>.pdbqt` (gitignored, 43 MB).
+
+**All 10,694 converted, zero failures**, via Meeko's Python API
+(`MoleculePreparation` + `PDBQTWriterLegacy`) rather than the CLI, so a failure
+is attributable to a compound.
+
+- **One conversion serves all five targets.** The per-target sets differ only by
+  a heavy-atom cap and are therefore nested; TSSK6's (cap 57) is a strict
+  superset of the other four, which the script verifies before converting rather
+  than assuming.
+- **`has_pdbqt` exists for the same reason as `has_3d`.** This is the third
+  stage where "you can only dock what was actually built" applies. The column is
+  kept separate so the funnel reports chemistry, 3D availability and PDBQT
+  conversion as three different things.
+- Hydrogens come from the shards (built explicit for MMFF94), so nothing is
+  re-protonated and the docked molecule is exactly what `chosen_smiles` records.
+
+## PRODIGY-LIG
+
+**Measured (2026-12-11)**, `scripts/prodigy_lig_validation.py` ->
+`results/prodigy_lig_validation.csv`. prodigy-lig 1.1.4 via `uv add`; it needs
+only numpy and biopython. Invocation is `prodigy_lig -c A B:ATP -i <complex.pdb>`
+with the protein as chain A and ATP as chain B.
+
+Run on five CDK2-ATP complexes that differ only in the ATP pose:
+
+| complex | pose error vs crystal | predicted dG | Kd |
+|---|---|---|---|
+| crystal (1HCK) | 0 | -6.28 | 25 uM |
+| cofold | 0.39 A | -6.08 | 35 uM |
+| vina_best (rank 7/9) | 0.42 A | -6.17 | 30 uM |
+| vina_best_adenine (rank 4/9) | 1.97 A | -6.16 | 30 uM |
+| vina_top (rank 1/9) | 2.42 A | -6.17 | 30 uM |
+
+- **It is pose-insensitive: 0.20 kcal/mol across every pose, and `vina_top` vs
+  `vina_best` differ by 0.00 despite being 2.4 A apart.** PRODIGY-LIG
+  *characterises* a complex; it cannot rank poses and **does not rescue Vina's
+  ranking failure**. Judge geometry first, then affinity. This is consistent
+  with what it is - a contacts-based predictor meant for a correct complex.
+- **There is no matched experimental value and the script does not pretend
+  otherwise.** 1HCK is monomeric, cyclin-free, unphosphorylated CDK2; the
+  literature ATP affinities are for the CDK2-cyclin A complex measured with a
+  mant-ATP probe (~1.3 uM fast equilibrium, ~48 nM overall). Different protein
+  state, different ligand. Report pose agreement, not accuracy.
+- The contacts-only model is used; the electrostatics variant wants a HADDOCK
+  energy this project has no equivalent for. ATP is 4-minus, so this is the same
+  blind spot that makes Vina's score meaningless for it - a cofactor is close to
+  the worst case for both.
+- Mg2+ and waters are stripped from **all** complexes including the crystal, so
+  the comparison is about the pose and not about which structure kept its ion.
+- 25-35 uM is the right order for ATP on a cyclin-free monomeric kinase, and
+  weaker than the cyclin-bound figures as it should be. That is a plausibility
+  check on the magnitude, not a validation.
+
+## Poster figures
+
+`scripts/make_figures.py` -> `results/figures/` (tracked), nine PNGs plus
+`pml/` render scripts. **`results/figures/README.md` explains what every image
+is for** and which CSVs it comes from; keep it current when figures change.
+
+- Every figure is built from committed CSVs, so it cannot drift from the audit
+  trail. Nothing is hard-coded except the selection-funnel stage counts, which
+  live in prose rather than in one CSV.
+- Colour follows the entity: each symbol keeps one colour across all figures,
+  and **CDK2 is neutral grey everywhere** because it is a control, not a fifth
+  target.
+- `fig05_search_vs_ranking.png` is the headline: every target has a correct pose
+  in its ensemble, only three of five have it ranked first.
+- **PyMOL is not installed**, so 3D overlays ship as `.pml` scripts rather than
+  as images. Run with `pymol -cq <file>` from inside `results/figures/pml/`.
+- Two figures were rebuilt after being looked at, and both lessons generalise:
+  a line chart over *pose rank* was replaced by a dot plot (rank has no
+  continuity for a line to carry), and a three-metric comparison for the target
+  choice was replaced by a scorecard **because it showed TSSK6 winning none of
+  the three** - the case is "fails nothing", not "best at each". Render figures
+  and look at them before trusting them.
+
 ## Environment gotchas
 
 - **NumPy 2 removed `ndarray.ptp`.** Use `np.ptp(arr, axis=0)`.
@@ -808,6 +941,11 @@ The co-folded pose vs the Vina pose is the docking-vs-co-folding comparison.
   binary from the AutoDock Vina GitHub releases, or conda-forge.
 - MDPI, Wiley and ChEMBL's REST API block scripted access from some networks.
 - AlphaFold Server has a daily job limit — check it before submitting a batch.
+- **Meeko's `TORSDOF` is not the filter's `RotBonds`.** The library filter caps
+  RDKit `NumRotatableBonds` at 8, but Meeko counts the torsions Vina will
+  actually sample and reaches **10** for 103 of 10,694 compounds (1.0%). The
+  medians agree at 5, so cost estimates are unaffected - but do not claim the
+  search space is capped at 8 torsions.
 - **Never match the kinase symbols by prefix.** `CDK2` is a prefix of `CDK20`,
   and both are in the queue; see the warning under the approved-queue table.
 

@@ -27,17 +27,48 @@ report needs it.)
 | 7 | Model QC | pocket pLDDT, ligand ipTM, clashes | done |
 | 7b | Benchmark validation | CDK2 model vs PDB 1HCK | done — ATP RMSD **0.39 Å** |
 | 8 | Receptor/ligand prep | gemmi + RDKit, then Meeko | done |
-| 9 | Pocket detection | P2Rank 2.5.1 + fpocket 4.2.2 | done (DoGSiteScorer optional, not run) |
+| 9 | Pocket detection | P2Rank 2.5.1 + fpocket 4.2.2 | done (DoGSiteScorer dropped, not wanted) |
 | 10 | Ligand library | Enamine hinge binders, 24,000 | prepared & filtered |
 | 11 | ATP redock control | AutoDock Vina 1.2.5 | done — see "Docking" |
 | 12 | Docking vs co-folding | Vina vs AF3 | done — see "Docking" |
-| 13 | Virtual screen | AutoDock Vina, padding-8 boxes | **not started** |
+| 12b | Seed consistency | co-folded ATP across 5 AF3 seeds | done — adenine ≤ **0.53 Å** |
+| 12c | Ligand PDBQT | Meeko, per-compound | done — **10,694**, zero failures |
+| 13 | Virtual screen | AutoDock Vina, padding-8 boxes | **not started** — blocked on compute |
 | 14 | Focused re-dock of hits | Vina, higher exhaustiveness | not started |
-| 15 | Affinity | PRODIGY-LIG | not started |
+| 15 | Affinity | PRODIGY-LIG 1.1.4 | method validated, awaiting hits |
+| 16 | Poster figures | matplotlib + PyMOL scripts | done — `results/figures/` |
 
 Stage 7b is not in the original plan: every target was selected for having **no**
 experimental structure, so a benchmark with a crystal had to be added or nothing
 downstream could be checked against anything. See "Why there is a benchmark job".
+
+## The target: TSSK6
+
+Of the four candidates, **TSSK6 is the top-ranked pick** — and the argument is
+not that it wins any single metric. SBK2 models better (pocket pLDDT 89.8) and
+CDK20 scores more druggable (fpocket 0.537). TSSK6 is the only one that **fails
+nothing**: tier-1 biology with inhibition as the therapeutic goal, testis-restricted
+expression so no disease-state safety burden, the ATP site ranked first by both
+pocket methods, Vina's top-scored pose correct at 0.99 Å, nothing trimmed near
+the ligand, and pocket pLDDT 86.0. SBK2 and PDIK1L are tier 2 with unclear
+directionality; CDK20 fails the docking rank test and needed a trim that removed
+two residues contacting the ligand.
+
+CDK20 is the clear second and has the better disease story (hepatocellular
+carcinoma, the best in vivo evidence of any candidate). Choosing it instead is
+defensible — all three of its caveats are statable — and is a presentational
+call rather than an evidential one.
+
+See `results/figures/fig09_why_tssk6.png` for the scorecard.
+
+## Figures
+
+`results/figures/` holds nine poster panels, each regenerated from the committed
+CSVs by `scripts/make_figures.py`, plus `pml/` scripts for the 3D overlays
+(PyMOL is not installed here, so those ship as scripts rather than images).
+**`results/figures/README.md` explains the purpose of every image.** The
+headline is `fig05_search_vs_ranking.png`: every target has a correct pose
+somewhere in Vina's ensemble, but only three of five have it ranked first.
 
 `CLAUDE.md` carries the conventions and the lessons behind each stage — QC bars,
 the trim rule, pocket-detection settings, the RMSD conventions and the
@@ -434,6 +465,10 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/docking_vs_cofolding.py` | `results/docking_vs_cofolding.csv` |
 | `scripts/prepare_ligand_library.py` | `results/ligand_library_prep.csv`, `data/enamine/screen_3d/shard_*.sdf` |
 | `scripts/filter_library.py` | `results/library_filter.csv`, `data/enamine/screen_sets/*.csv` |
+| `scripts/seed_consistency.py` | `results/seed_consistency.csv` |
+| `scripts/prepare_screen_pdbqt.py` | `results/screen_pdbqt_prep.csv`, `data/enamine/screen_pdbqt/` |
+| `scripts/prodigy_lig_validation.py` | `results/prodigy_lig_validation.csv`, `data/prepared/prodigy/*.pdb` |
+| `scripts/make_figures.py` | `results/figures/*.png`, `results/figures/pml/*.pml` |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`

@@ -1,0 +1,6 @@
+complex,description,protein,vina_score,prodigy_ok,prodigy_score,prodigy_dg,raw,kd_uM
+crystal,1HCK protein + its own ATP,1hck.cif,,True,-6.28,-6.28,Job name	DGprediction (low refinement) (Kcal/mol) | crystal	-6.28,24.9
+cofold,AF3 model + co-folded ATP,CDK2_apo.pdb,,True,-6.08,-6.08,Job name	DGprediction (low refinement) (Kcal/mol) | cofold	-6.08,34.9
+vina_top,AF3 model + Vina top-SCORED pose,CDK2_apo.pdb,-8.329,True,-6.17,-6.17,Job name	DGprediction (low refinement) (Kcal/mol) | vina_top	-6.17,30.0
+vina_best,AF3 model + Vina closest pose (rank 7/9),CDK2_apo.pdb,-8.063,True,-6.17,-6.17,Job name	DGprediction (low refinement) (Kcal/mol) | vina_best	-6.17,30.0
+vina_best_adenine,AF3 model + Vina best-adenine pose (rank 4/9),CDK2_apo.pdb,-8.139,True,-6.16,-6.16,Job name	DGprediction (low refinement) (Kcal/mol) | vina_best_adenine	-6.16,30.5
