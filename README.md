@@ -417,6 +417,11 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/validate_cdk2_1hck.py` | `results/cdk2_1hck_validation.csv`, `data/structures/cdk2_model_0_on_1hck.cif` |
 | `scripts/prepare_receptors.py` | `results/receptor_prep.csv`, `data/prepared/*_apo.pdb`, `*_ATP_ref.sdf` |
 | `scripts/pocket_detection.py` | `results/pocket_detection.csv` |
+| `scripts/prepare_docking.py` | `results/docking_prep.csv`, `data/prepared/*.pdbqt`, `*.box.txt` |
+| `scripts/atp_redock_control.py` | `results/atp_redock_control.csv` |
+| `scripts/docking_vs_cofolding.py` | `results/docking_vs_cofolding.csv` |
+| `scripts/prepare_ligand_library.py` | `results/ligand_library_prep.csv`, `data/enamine/screen_3d/shard_*.sdf` |
+| `scripts/filter_library.py` | `results/library_filter.csv`, `data/enamine/screen_sets/*.csv` |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
@@ -438,6 +443,8 @@ uv run python scripts/af3_qc.py
 uv run python scripts/validate_cdk2_1hck.py
 uv run python scripts/prepare_receptors.py
 uv run python scripts/pocket_detection.py
+uv run python scripts/prepare_ligand_library.py   # ~24k conformers, slow
+uv run python scripts/filter_library.py
 ```
 
 Pocket detection needs P2Rank and fpocket run first; neither is a Python
@@ -476,8 +483,78 @@ few minutes: it aligns every candidate against 355 reference kinases.
 
 ---
 
+## Ligand library
+
+`Enamine_Kinase_Hinge_Binders_Library_plated_24000cmpds_20261025` — 24,000
+compounds, CSV + SMILES + SDF. **Not in git and never pushed**: the SDF alone is
+59.8 MB, past GitHub's 50 MB warning, and both `data/raw/` and `data/enamine/`
+are gitignored. The version and date are recorded here instead.
+
+It validates clean — 24,000 records in all three formats, unique catalog IDs,
+SMILES byte-identical between CSV and SMILES file, zero RDKit parse failures, no
+charged species, 23,578 Lipinski-clean.
+
+### Preparation
+
+Three things stop the delivered files being docked, all handled by
+`scripts/prepare_ligand_library.py`:
+
+| Issue | Handling |
+|---|---|
+| **SDF is 2D** (`RDKit 2D`, all Z = 0.0000) | ETKDGv3 embed + MMFF94 minimisation |
+| **138 multi-component SMILES** (salts) | largest fragment kept |
+| **8,730 (36%) unassigned stereocentres** | one isomer each, chosen deterministically |
+
+Reproducible: fixed seeds throughout, verified by two runs producing a
+byte-identical SDF. Each record carries `input_smiles` and `chosen_smiles`, so
+any pose traces back to the exact molecule docked.
+
+**Caveat that belongs in the report:** for those 8,730 compounds the docked
+configuration is an arbitrary choice, so a hit among them may have been scored
+in the wrong configuration. Re-run with `--stereo all` for the focused hit
+re-dock before reading any rank as a statement about an enantiomer.
+
+### Filtering
+
+Two stages: a shared lead-like filter (HBD 1–3, cLogP 1.0–4.5, logS > −5.0,
+TPSA 50–120, RotBonds ≤ 8, desalted MW 250–500) keeping **10,705 of 24,000
+(44.6%)**, then a per-target size cap from the fpocket pocket volume.
+
+An earlier AKT1 screen of this same library used tighter criteria (MW 300–450,
+cLogP 1.5–3.8, logS > −4.5, HBA 3–7, TPSA 50–100, RotBonds ≤ 6), which keep only
+3,858 here. They are not reused, because **the target-specific criteria earn
+almost nothing on this library**: HBD and HBA remove 441 and 70 compounds at the
+margin, since Enamine has already pre-selected for hinge binding. The cut is
+really made by cLogP and logS, which are generic lead-likeness and solubility.
+
+**The per-target cap turns out to be near-vacuous, and the report should say so.**
+Pocket volumes span 2.7× (CDK20 753 Å³ to TSSK6 2069 Å³), but the naive cap for
+CDK20 works out at 21 heavy atoms — below the library median of 24, and
+contradicted by our own structures, since ATP (31 heavy atoms) is co-folded into
+that pocket and passes QC. Floored at ATP's 31, the five sets come out 10,551 to
+10,705, a 1.4% spread. The library is already too narrowly lead-like for a size
+cut to bite. The mechanism is kept because it is correct, not because it shaped
+the screen.
+
+`results/library_filter.csv` is the auditable funnel — one row per compound,
+pass/select flags as 0/1. It is trimmed to those flags plus Catalog ID and heavy
+atoms (897 KB, against 6.6 MB with SMILES and the vendor's REAL-analog URLs,
+which rejoin from the library CSV on Catalog ID). The per-target sets under
+`data/enamine/screen_sets/` hold the full properties and are gitignored, but
+reconstruct from this file.
+
+CDK2 gets a screen set too, as the **screen's positive control** — the same
+argument that justifies the co-folding benchmark. It is the one target whose
+hits can be checked against known chemistry.
+
 ## Known false negatives and gotchas
 
+- The Enamine CSV's **first line is Excel's `sep=,` hint, not the header** —
+  `pd.read_csv` needs `skiprows=1` or every column collapses into one.
+- **ATP fails the ligand filter** on every criterion (MW 507, cLogP −1.63,
+  HBD 7, TPSA 279, RotBonds 8). Expected for a cofactor, but it means the redock
+  control and the screen population are chemically unalike: the control
+  validates geometry, not scoring for the screen set.
 - **MASTL** reads as having no kinase-domain structure (32% coverage). UniProt
   gives its domain as 35-835 because of a large insert; the crystallised
   construct has the insert removed, so both halves are solved. It is correctly

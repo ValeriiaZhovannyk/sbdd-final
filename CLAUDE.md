@@ -69,9 +69,15 @@ Receptor prep and P2Rank pocket detection are also done — see those sections.
 
 Pocket detection is done with both P2Rank and fpocket — see those sections.
 
-**Next step:** Meeko PDBQT + box (padding 5 for the ATP redock, 8 for the
-Enamine screen), then the ATP redocking control. DoGSiteScorer remains a manual
-upload and is now optional rather than needed.
+The Enamine library is validated, 3D-prepared and filtered into per-target
+screen sets — see "Ligand library: preparation and filtering".
+
+Receptor PDBQT + boxes, the CDK2 control and the Report #2
+docking-vs-co-folding comparison are done - see "Docking and validation".
+
+**Next step:** the virtual screen itself, using the padding-8 boxes and the
+filtered per-target screen sets. DoGSiteScorer remains a manual upload and is
+optional rather than needed.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -101,7 +107,7 @@ data/raw/pharos/        Pharos CSV exports (query results.csv etc.)
 data/af3_inputs/        AlphaFold Server / local AF3 job JSONs
 data/af3_models/        unzipped AF3 job folders (one per job)
 data/prepared/          apo receptors, reference ligands, PDBQT, box files
-data/enamine/           Enamine library (gitignored — too large)
+data/enamine/           Enamine library, 3D shards and screen sets (gitignored)
 results/                CSV outputs of the selection and QC steps
 scripts/                standalone scripts
 ```
@@ -460,17 +466,260 @@ mk_prepare_ligand.py -i <tag>_ATP_ref.sdf -o <tag>_ATP_ref.pdbqt
 
 Padding 5 for the ATP redocking control, 8 for the Enamine screen.
 
+## Ligand library: preparation and filtering
+
+**Library:** `Enamine_Kinase_Hinge_Binders_Library_plated_24000cmpds_20261025`,
+24,000 compounds, delivered as CSV + SMILES + SDF. Currently at
+`data/raw/ligands_raw/`; `data/enamine/` is its documented home and both are
+gitignored, so **it is never pushed** — the SDF alone is 59.8 MB, past GitHub's
+50 MB warning. Record the version and date here instead, which is what this
+paragraph is for.
+
+Validated clean: 24,000 records in all three formats, unique catalog IDs,
+identical ID sets, SMILES byte-identical between CSV and SMILES file, zero RDKit
+parse failures, no net formal charge, 23,578 Lipinski-clean. Properties: MW
+median 341, ClogP median 2.36, TPSA median 74, RotBonds median 5, heavy atoms
+median 24 (max 38 after desalting).
+
+**Gotcha: the CSV's first line is Excel's `sep=,` hint, not the header.**
+`pd.read_csv` needs `skiprows=1` or every column collapses into one.
+
+### 1. 3D preparation → `scripts/prepare_ligand_library.py`
+
+Three things stop the delivered files being docked:
+
+- **The SDF is 2D** — header says `RDKit 2D`, every Z is 0.0000. ETKDGv3 embed
+  + MMFF94 minimisation (UFF fallback).
+- **138 multi-component SMILES** (salts/mixtures) → largest fragment kept. The
+  vendor's own `MW (desalted)` topping out at 544 against a raw 611 is the same
+  138 compounds showing up as the gap.
+- **8,730 of 24,000 (36%) have an unassigned stereocentre**, median 1, max 6.
+
+Reads the **CSV, not the SDF**: the 2D coordinates are useless and the SDF's
+wedge bonds carry no stereochemistry the SMILES lack — checked over 3,000
+compounds, stereo perception is identical.
+
+**Stereo policy: one isomer per compound** (`--stereo one`), so the screen stays
+at 24,000 instead of the ~37,000 full enumeration would give. **State the cost:
+for those 8,730 the docked configuration is arbitrary, so a hit among them may
+have been scored in the wrong configuration** and must be re-examined with
+`--stereo all` before its rank means anything — the focused re-dock of the hits
+(pipeline step 6) is the place for that. A plated compound with an unspecified
+centre is often physically a racemate anyway, so one configuration is not a
+claim about the well either.
+
+Fully deterministic: fixed seeds for both stereoisomer choice and embedding,
+verified by two runs producing a **byte-identical SDF**. Every record carries
+`input_smiles` and `chosen_smiles`, so any pose traces back to the exact
+molecule docked. Output is sharded 2,000 per file into
+`data/enamine/screen_3d/` (gitignored), which suits batching Meeko
+(`--multimol_outdir`) and parallelising Vina later.
+
+### 2. Filtering → `scripts/filter_library.py`
+
+Two stages, and they are different kinds of claim:
+
+- a **shared lead-like filter**, about compound quality, identical for all targets
+- a **per-target size cap** from pocket volume — a *size proxy*, one number per
+  molecule. **Not a geometric or shape filter**; real geometric fitting is what
+  Vina does. Do not call it geometric in the report.
+
+Only the cap varies, so the per-target sets are **nested, not disjoint**.
+
+| criterion | used here | AKT1 screen used | marginal removals |
+|---|---|---|---|
+| HBD | 1-3 | 1-3 | 902 |
+| cLogP | 1.0-4.5 | 1.5-3.8 | 3,378 |
+| logS | > -5.0 | > -4.5 | 4,347 |
+| TPSA | 50-120 | 50-100 | 1,085 |
+| RotBonds | <= 8 | <= 6 | 220 |
+| MW (desalted) | 250-500 | 300-450 | 209 |
+| HBA | **not applied** | 3-7 | 70 |
+
+`pass_core`: **10,705 of 24,000 (44.6%)**.
+
+**Why not reuse the AKT1 numbers.** An earlier AKT1 screen of this same library
+used the right-hand column; applied here it keeps 3,858 (16%).
+
+- **Its target-specific criteria earn nothing on this library.** HBD and HBA
+  were justified via AKT1 contacts (Ala230, Lys179) but remove 441 and 70
+  compounds at the margin, because Enamine has already pre-selected for hinge
+  binding — 91.5% and 96% pass before filtering. The cut is actually made by
+  cLogP and logS, which are generic. HBA is dropped for earning 70; HBD >= 1 is
+  kept, because a hinge donor is a real structural requirement.
+- **cLogP 1.5-3.8 is tight for kinase chemotypes** — it rejects a
+  sorafenib-like compound at ~4.1.
+- **The residues in the AKT1 justifications are AKT1's.** Ours differ, and all
+  five show the canonical pair, so quote these:
+
+| Target | hinge NH (donates to ATP N1) | backbone C=O (accepts from N6) |
+|---|---|---|
+| TSSK6 | Ala93 | Glu91 |
+| CDK20 | Met84 | Glu82 |
+| PDIK1L | **Cys122** | Asp120 |
+| SBK2 | Val140 | Glu138 |
+| CDK2 | Leu83 | Glu81 |
+
+### 3. The per-target size cap is near-vacuous — say so
+
+fpocket volumes span 2.7x (CDK20 753 A^3 to TSSK6 2069 A^3), which is the honest
+reason to vary the cap. But:
+
+- A naive `0.55 * volume / 20 A^3 per heavy atom` gives CDK20 a ceiling of **21
+  heavy atoms, below the library median of 24 and contradicted by our own
+  structures** — ATP itself is 31 heavy atoms, co-folded into that pocket and
+  passing QC. An apo volume understates a cleft that opens on binding. So the
+  cap is **floored at ATP's 31**.
+- With that floor, the sets come out **10,551 to 10,705 — a 1.4% spread**.
+  Only 5.7% of the library exceeds 31 heavy atoms and none exceeds 38.
+
+**So the per-target differentiation does essentially nothing on this library,
+and the report should say that rather than implying five tailored sets.** The
+library is already narrowly lead-like; there is nothing for a size cut to bite
+on. Keep the mechanism — it is correct and would matter for a broader library —
+but do not claim it shaped the screen.
+
+*If real differentiation is wanted*, pocket **hydrophobicity** would bite far
+harder than size: centring each cLogP window on it gives CDK20 5,470 against
+PDIK1L 9,607. Not applied, and flagged as shaky, because fpocket's two
+hydrophobicity measures disagree — CDK20 has the **highest** Hydrophobicity
+score (31.7) but the **lowest** Apolar SASA (157), since one is a per-residue
+density and the other an absolute area that scales with pocket size. Pick
+deliberately or not at all.
+
+### 4. Conventions
+
+- **CDK2 gets a screen set too, as the screen's positive control.** Same
+  argument as the co-folding benchmark: screening only unsolved targets leaves
+  nothing to say the protocol behaves sensibly. CDK2 is the one target whose
+  hits can be checked against known chemistry in ChEMBL.
+- **Filter as a selection over the prepared set, never by re-running the 3D
+  prep.** All 24,000 are prepared once; each target picks IDs. That keeps the
+  unfiltered set available for a sensitivity check — would the top hit have
+  survived a tighter filter?
+- **`results/library_filter.csv` is deliberately trimmed** to Catalog ID,
+  heavy atoms and the pass/select flags as 0/1 — 897 KB rather than 6.6 MB.
+  SMILES and the two REAL-analog URL columns were ~3.8 MB of that and are
+  reproducible by joining the library CSV on Catalog ID. The file's job is to
+  record how the funnel was applied, which the flags alone do; the per-target
+  files under `data/enamine/screen_sets/` carry the full properties for use.
+  Those are gitignored, but every one is reconstructible from this audit.
+- **ATP fails every one of these criteria** (MW 507, cLogP -1.63, HBD 7, TPSA
+  279, RotBonds 8). Expected — it is a cofactor, not a drug — but it means the
+  redock control ligand and the screen population are chemically unalike. The
+  control validates *geometry*, not scoring for the screen set.
+
 ## Docking and validation
 
-Positive control, run before any screening:
+**Measured (2026-12-11).** Two scripts, deliberately split, sharing
+`scripts/ligand_rmsd.py` so they must measure identically:
+
+| script | scope | reference | output |
+|---|---|---|---|
+| `atp_redock_control.py` | CDK2 only | **1HCK crystal ATP** | `results/atp_redock_control.csv` |
+| `docking_vs_cofolding.py` | the four targets | co-folded ATP | `results/docking_vs_cofolding.csv` |
+
+**Only CDK2 is a control; the four targets are Report #2 itself.** CDK2 has a
+crystal, so both methods can be scored against experiment. The four were
+selected for having no structure, so for them a redock reports method
+*agreement*, not accuracy: a low RMSD could equally be two methods failing the
+same way, and nothing in a target's own data says which to believe. Never write
+those four up as a validation.
+
+### The control: CDK2 against 1HCK
+
+The Vina pose is in the AF3 model frame, so 1HCK is superposed onto the apo
+model on the 22 pocket CA atoms (RMSD 0.33 A, matching stage 8) and the
+**crystal** ATP is carried into the model frame. The crystal is what moves; the
+docked pose is never touched, because moving it is what would hide a placement
+error.
+
+| comparison | whole | adenine | ribose | triphosphate |
+|---|---|---|---|---|
+| AF3 co-fold vs crystal | **0.39** | 0.23 | 0.48 | 0.42 |
+| Vina **top-scored** vs crystal | 2.42 | **2.84 FAIL** | 0.69 | 2.83 |
+| Vina best-by-adenine (pose 4/9) | 1.97 | **0.34** | 1.39 | 2.91 |
+| Vina best-by-whole (pose 7/9) | **0.42** | 0.39 | 0.45 | 0.42 |
+
+**Vina's search succeeded and its scoring function failed.** Two of the nine
+poses have essentially correct adenine (0.34 and 0.39 A) at ranks 4 and 7, while
+the top-ranked pose sits 2.84 A out. The whole nine-pose ensemble spans
+0.34 kcal/mol, inside Vina's own error, so the ranking is effectively noise.
+This is the predicted consequence of scoring a 4-minus ligand with no
+electrostatic term, now quantified.
+
+Consequence for everything downstream: **judge a redock on whether the reference
+pose appears in the ensemble, not on whether Vina ranked it first.**
+
+### Report #2: docking vs co-folding on the four unsolved targets
+
+| Symbol | top adenine | ranked 1st? | best adenine | its rank | its score |
+|---|---|---|---|---|---|
+| TSSK6 | 0.99 | yes | 0.78 | 5/9 | -7.304 |
+| CDK20 | 2.91 | no | 1.12 | **9/9** | -6.590 |
+| PDIK1L | 1.02 | yes | 1.02 | 1/9 | -7.576 |
+| SBK2 | 0.46 | yes | 0.46 | 1/9 | -8.701 |
+
+- **The co-folded pose is present in Vina's ensemble for all five targets**
+  (adenine 0.34-1.12 A), but ranked first for only three. CDK20's agreeing pose
+  is ranked **dead last of nine**, which is not a method disagreement - it is the
+  same ranking failure the CDK2 control exposes. Without the control, CDK20 would
+  have looked like co-folding and docking disagreeing.
+- Whole-molecule RMSD is dominated by the triphosphate in every case
+  (3.20-6.77 A against adenine's 0.46-2.91). The receptor PDBQT has no Mg2+, so
+  there is nothing to chelate. Judge adenine first; this is why the moiety split
+  exists.
+- SBK2 agrees best (adenine 0.46, ranked first), consistent with its being the
+  best model by pocket pLDDT (89.8). PDIK1L's ensemble is the most scattered -
+  its nine poses span 1.02-7.13 A on adenine - consistent with its being the
+  weakest target on both pocket-detection methods.
+- Headline for the report: **comparable sampling accuracy, very different ability
+  to identify the right answer.** Co-folding gets there in one shot; docking gets
+  there too but cannot tell you which of its nine answers it is.
+- This is also why the screen's ranking must not be trusted on score alone, and
+  why the focused re-dock of hits (pipeline step 6) matters.
+
+### RMSD conventions - two corrections, each of which moved the numbers
+
+- **Use in-place RMSD (`CalcRMS`), not `GetBestRMS`.** An earlier note here
+  specified `AllChem.GetBestRMS`. Both are symmetry-aware, but `GetBestRMS`
+  *aligns* the probe onto the reference before measuring, which deletes exactly
+  the placement error a docking RMSD exists to report - a pose in the wrong
+  subsite can score well. `ligand_rmsd.rmsd_in_place` measures in place. The
+  aligned value is reported alongside, because the gap is diagnostic: large
+  in-place with small aligned means the conformer is right and the placement
+  wrong.
+- **Match with generic bond orders, or the phosphate symmetry is missed.** A
+  plain substructure match respects bond orders and so refuses to swap a
+  phosphate `=O` with an `-OH`, though a phosphate's terminal oxygens are
+  equivalent by resonance. Measured that way the CDK2 co-fold reads **1.17 A**
+  against 1HCK instead of 0.39, all of it in the triphosphate. Use
+  `Chem.AdjustQueryProperties` with `makeBondsGeneric = True`; it recovers
+  exactly the 24 permutations `validate_cdk2_1hck.py` enumerates by hand and
+  reproduces its numbers to the decimal. That agreement between two independent
+  implementations is the only reason the bug was caught - without it every RMSD
+  here would have been ~0.8 A too high, uniformly, and entirely plausible.
+
+### Reproducing the docking
+
+`vina --seed 42` is reproducible only for a fixed binary version **and** a fixed
+thread count - Vina splits the search across CPUs. Do not dock some targets on
+one machine and the rest elsewhere: the control only licenses reading the four
+targets if all five were measured identically. Each dock is ~14 min at
+exhaustiveness 32 here (Vina 1.2.5, 9 poses). The Enamine screen is the step
+that wants parallel or cloud compute, and the same one-environment rule applies.
+
+The original recipe, for reference. Positive control, run before any screening:
 
 ```bash
 vina --receptor <tag>.pdbqt --ligand <tag>_ATP_ref.pdbqt --config <tag>.box.txt \
      --exhaustiveness 32 --num_modes 9 --seed 42 --out <tag>_ATP_redock.pdbqt
 ```
 
-Score with `meeko.PDBQTMolecule` + `RDKitMolCreate`, then
-`AllChem.GetBestRMS` against the reference SDF (symmetry-corrected, heavy atoms).
+Score with `meeko.PDBQTMolecule` + `RDKitMolCreate` - note Meeko returns one
+molecule carrying every pose as a conformer, not one molecule per pose - then
+measure in place as described above. (This line originally said
+`AllChem.GetBestRMS`; see the correction above for why that is wrong here.)
 
 **How to read the control.** Judge the adenine and ribose first. The receptor
 PDBQT has no Mg2+, so the triphosphate has nothing to chelate and splays out,

@@ -1,0 +1,5 @@
+symbol,n_poses,top_vina_score,top_rmsd,top_rmsd_adenine,top_rmsd_ribose,top_rmsd_phosphate,top_rmsd_aligned,best_whole_pose,best_whole_rmsd,best_adenine_pose,best_adenine_rmsd,best_adenine_whole,best_adenine_score,adenine_found,adenine_ranked_first,score_spread,adenine_per_pose
+TSSK6,9,-7.638,3.0,0.99,1.94,4.43,2.44,5,2.03,5,0.78,2.03,-7.304,True,True,0.72,0.99 4.69 3.11 4.08 0.78 4.57 4.78 6.22 3.27
+CDK20,9,-7.12,4.64,2.91,1.88,6.77,3.12,6,2.51,9,1.12,2.51,-6.59,True,False,0.53,2.91 3.08 4.24 4.62 2.88 3.09 2.91 4.36 1.12
+PDIK1L,9,-7.576,3.63,1.02,2.87,5.2,2.74,1,3.63,1,1.02,3.63,-7.576,True,True,0.44,1.02 7.13 5.82 2.92 5.78 2.47 4.68 5.93 3.79
+SBK2,9,-8.701,2.04,0.46,0.7,3.2,1.39,1,2.04,1,0.46,2.04,-8.701,True,True,0.84,0.46 1.73 1.69 1.70 1.68 1.77 2.80 1.69 3.90
