@@ -33,7 +33,7 @@ report needs it.)
 | 12 | Docking vs co-folding | Vina vs AF3 | done — see "Docking" |
 | 12b | Seed consistency | co-folded ATP across 5 AF3 seeds | done — adenine ≤ **0.53 Å** |
 | 12c | Ligand PDBQT | Meeko, per-compound | done — **10,694**, zero failures |
-| 13 | Virtual screen | AutoDock Vina, padding-8 boxes | **not started** — blocked on compute |
+| 13 | Virtual screen | AutoDock Vina 1.2.5, padding-8 box | script ready — `scripts/run_screen.py` |
 | 14 | Focused re-dock of hits | Vina, higher exhaustiveness | not started |
 | 15 | Affinity | PRODIGY-LIG 1.1.4 | method validated, awaiting hits |
 | 16 | Poster figures | matplotlib + PyMOL scripts | done — `results/figures/` |
@@ -470,6 +470,8 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/prepare_screen_pdbqt.py` | `results/screen_pdbqt_prep.csv`, `data/enamine/screen_pdbqt/` |
 | `scripts/prodigy_lig_validation.py` | `results/prodigy_lig_validation.csv`, `data/prepared/prodigy/*.pdb` |
 | `scripts/make_figures.py` | `results/figures/*.png`, `results/figures/pml/*.pml` |
+| `scripts/run_screen.py` | `results/screen_<TARGET>.csv`, `results/screen_<TARGET>_poses/` |
+| `scripts/pack_screen_inputs.py` | `screen_inputs_<TARGET>.tar.gz` (gitignored) |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
@@ -849,6 +851,60 @@ Three caveats that belong in the methods rather than a footnote:
 25–35 µM is the right order for ATP on a cyclin-free monomeric kinase, and
 weaker than the cyclin-bound figures as it should be. That is a plausibility
 check on the magnitude, not a validation.
+
+## Running the virtual screen
+
+`scripts/run_screen.py` screens one target's prepared ligand set. It is built to
+run unattended on a second machine while that machine stays usable: workers are
+`nice`d, two cores are left free by default, and the run is resumable.
+
+```bash
+uv run python scripts/run_screen.py --target TSSK6 --dry-run    # verify inputs
+uv run python scripts/run_screen.py --target TSSK6 --limit 20   # smoke test
+nohup uv run python scripts/run_screen.py --target TSSK6 \
+    > results/screen_TSSK6.log 2>&1 &                           # the real run
+```
+
+**No GPU is involved, and MPS does not apply.** AutoDock Vina is CPU-only —
+`vina --help` has no device flag, and MPS is Apple's machine-learning backend.
+The GPU forks are third-party: Vina-GPU is OpenCL and its repository says macOS
+is untested, Uni-Dock is CUDA-only, and VinaMetal is unaffiliated. None is
+needed: the screen costs about 222 core-hours for TSSK6.
+
+What the script does detect is **how to count cores**, which genuinely differs.
+On Apple Silicon it sizes the pool from performance cores only
+(`hw.perflevel0.logicalcpu`), because the efficiency cores are much slower and
+would pace the whole run; on Linux it uses the process's CPU affinity mask, so
+`taskset` and cgroup limits are respected. `--jobs` overrides both.
+
+Every ligand is docked with `--cpu 1`, which makes the screen **reproducible on
+any machine with the same Vina version** — Vina's seed only reproduces for a
+fixed binary *and* thread count, so the earlier four-core runs in this project
+are reproducible only on the machine that produced them. A `.meta` file pins the
+version and the script refuses to append results from a different one.
+
+### Moving the inputs
+
+The receptor, box and 10,694 ligand PDBQTs are gitignored, so a clone elsewhere
+has the scripts but no data:
+
+```bash
+uv run python scripts/pack_screen_inputs.py --target TSSK6
+```
+
+produces a 5.4 MB `screen_inputs_TSSK6.tar.gz` to unpack at the repo root on the
+other machine. It excludes the Enamine library and the 3D shards — those are the
+account-gated vendor files and are not needed to dock.
+
+### Cost
+
+A 4-ligand smoke test gave **61–88 s per ligand per core (mean 75 s)**, so
+TSSK6's 10,694 ligands are **~222 core-hours**: roughly 2.3 days on 4 cores,
+~28 h on an 8-P-core M1, ~22 h on a 10-core M1 Max. An earlier estimate here of
+5,000–10,000 core-hours for all five targets was about 7× too pessimistic — it
+scaled from the ATP redock and under-credited how much cheaper a 5-torsion
+lead-like ligand is than 15-torsion ATP. With n=4 and a wide range, treat these
+as an order of magnitude rather than a schedule.
 
 ## Known false negatives and gotchas
 

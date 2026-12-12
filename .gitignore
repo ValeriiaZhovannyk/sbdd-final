@@ -104,3 +104,12 @@ results/fpocket/*_out/*_out.pdb
 # alpha-sphere vertices are not parsed by anything here
 results/fpocket/*_out/*_pockets.pqr
 results/fpocket/*_out/pockets/*_vert.pqr
+
+# Screen transfer archives and raw screen poses. The archive is a repackaging
+# of gitignored inputs; the poses are ~160 MB of raw Vina output and are
+# regenerable from the receptor + ligand PDBQTs with a fixed seed. The screen
+# RESULTS csv stays tracked - that is the finding.
+screen_inputs_*.tar.gz
+results/screen_*_poses/
+results/screen_*.log
+results/screen_*.meta

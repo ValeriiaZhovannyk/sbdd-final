@@ -100,18 +100,23 @@ pruning the out-of-scope round-1 models. Neither is wanted.
 1. ~~Convert the screen sets to PDBQT.~~ **Done** - see "Ligand PDBQT
    conversion". All 10,694 converted, zero failures, and TSSK6's set is a strict
    superset of the other four, so the one conversion serves every target.
-2. **The screen's cost is the open problem.** Scaling from the ATP redock (857 s
-   at exhaustiveness 32, 15 torsions, 7,530 A^3 box, 4 cores): drop to
-   exhaustiveness 8 (/4), a median 5-torsion ligand instead of 15 (/~2), a
-   padding-8 box 2.2x the volume (x~1.5) gives **~1-3 min per ligand on 4
-   cores**. At 53,500 runs that is **~5,000-10,000 core-hours** - 2-3 months on
-   this machine, and still 2-3 weeks on 16 cores. **Do not derive this by
-   running a pilot;** the ATP measurement is sufficient and a pilot costs real
-   CPU. A Claude Code cloud session is a dev container, not a batch cluster, so
-   it frees the laptop without changing the arithmetic. The levers that matter,
-   in order of payoff: a GPU engine (Vina-GPU / Uni-Dock, 10-50x), screening 3
-   targets rather than 5, diversity-selecting the library to ~2-3k, and a
-   smaller box.
+2. **The screen's cost is measured, and it is far cheaper than first estimated.**
+   A 4-ligand smoke test of `run_screen.py` on TSSK6 (exhaustiveness 8,
+   padding-8 box, `--cpu 1`) gave **61-88 s per ligand per core, mean 75 s**.
+   That is **~222 core-hours for TSSK6's 10,694 ligands**, and ~1,100 for all
+   five targets.
+   **This supersedes the earlier 5,000-10,000 core-hour figure, which was ~7x
+   too pessimistic.** That estimate scaled from the ATP redock and assumed
+   dropping from 15 torsions to 5 only halved the cost; in fact the
+   degrees-of-freedom reduction matters far more than that, and a lead-like
+   24-heavy-atom ligand is much cheaper than ATP. Keep the lesson: scaling
+   across a large change in ligand flexibility is unreliable, so say so when
+   quoting such an estimate.
+   Practical wall times for one target: ~2.3 days on 4 cores, **~28 h on an 8
+   P-core M1, ~22 h on a 10-core M1 Max**. The n=4 sample is small and the
+   range is wide, so treat these as an order of magnitude, not a schedule.
+   **No GPU is needed, and none is available anyway** - see "Virtual screen".
+
 3. **A cloud run still has a data problem.** `data/enamine/` is gitignored - 77 MB
    of 3D shards, 43 MB of PDBQT, and a 59.8 MB raw SDF that is account-gated at
    Enamine. A cloud session starts from the pushed branch and would have the
@@ -933,6 +938,65 @@ is for** and which CSVs it comes from; keep it current when figures change.
   choice was replaced by a scorecard **because it showed TSSK6 winning none of
   the three** - the case is "fails nothing", not "best at each". Render figures
   and look at them before trusting them.
+
+## Virtual screen
+
+`scripts/run_screen.py` (the screen) and `scripts/pack_screen_inputs.py` (move
+the inputs to another machine). Written to run unattended on a second machine
+while that machine stays usable.
+
+```bash
+uv run python scripts/run_screen.py --target TSSK6 --dry-run     # check inputs
+uv run python scripts/run_screen.py --target TSSK6 --limit 20    # smoke test
+nohup uv run python scripts/run_screen.py --target TSSK6 \
+    > results/screen_TSSK6.log 2>&1 &                            # the real run
+```
+
+**There is no GPU path for Vina, and MPS in particular does not apply.**
+`vina --help` on 1.2.5 exposes no device flag; its only parallelism is `--cpu`,
+which is CPU threads. MPS is Apple's machine-learning backend and nothing in
+Vina can use it. The GPU forks are all third-party and none is a safe bet:
+Vina-GPU is OpenCL and its own repository says macOS is not recommended and not
+fully tested (Apple deprecated OpenCL for Metal), Uni-Dock is CUDA-only so
+NVIDIA-only, and VinaMetal is an unaffiliated Metal project this project has not
+assessed. **Do not go looking for a GPU option again** - at ~222 core-hours for
+TSSK6 the screen does not need one.
+
+What *does* differ by platform is core counting, which the script detects:
+
+- **Apple Silicon has performance and efficiency cores.** The E-cores are much
+  slower, so filling the pool from `hw.logicalcpu` would leave the run paced by
+  its slowest workers. On arm64 macOS the pool is sized from
+  `hw.perflevel0.logicalcpu` (P-cores only).
+- **Linux** sizes from `os.sched_getaffinity`, not `os.cpu_count`, so cgroup and
+  `taskset` limits are respected.
+- `--jobs` overrides either.
+
+Design points that matter:
+
+- **`--cpu 1` per ligand makes the screen reproducible across machines.** Vina's
+  `--seed` only reproduces for a fixed binary version *and* a fixed thread
+  count; the earlier 4-core runs in this project are therefore reproducible only
+  on this machine, while the screen is reproducible anywhere the same Vina
+  version is installed. The script writes a `.meta` file pinning the version and
+  **refuses to append results from a different one**.
+- **`--reserve 2` and `nice +10` keep the machine usable.** Two cores are left
+  free by default.
+- **Resumable.** Results are appended and flushed per ligand, SIGINT/SIGTERM let
+  the in-flight ligands finish, and a re-run skips everything already marked
+  `ok`. Failed ligands are retried rather than silently inherited.
+- **The inputs are gitignored**, so a clone on the other machine has the scripts
+  but no data. `pack_screen_inputs.py` builds a 5.4 MB archive (10,694 ligands +
+  receptor + box + instructions) to unpack at the repo root there. It
+  deliberately excludes the Enamine library and the 3D shards: they are the
+  account-gated vendor files and are not needed to dock.
+- Raw poses (`results/screen_*_poses/`), the log, the `.meta` and the transfer
+  archive are gitignored; **the results CSV is tracked**, because that is the
+  finding.
+
+Reading the output: rank with the caveat the CDK2 control established - Vina's
+score alone is not a reliable ordering, so the top of the list is a shortlist
+for the focused re-dock, not a ranking to believe.
 
 ## Environment gotchas
 
