@@ -892,8 +892,7 @@ them.
 `vina --help` has no device flag, and MPS is Apple's machine-learning backend.
 The GPU forks are third-party: Vina-GPU is OpenCL and its repository says macOS
 is untested, Uni-Dock is CUDA-only, and VinaMetal is unaffiliated. None is
-needed: the screen costs roughly 110 core-hours for TSSK6 at
-exhaustiveness 4.
+needed: the screen costs about 222 core-hours for TSSK6.
 
 What the script does detect is **how to count cores**, which genuinely differs.
 On Apple Silicon it sizes the pool from performance cores only
@@ -922,29 +921,13 @@ account-gated vendor files and are not needed to dock.
 
 ### Cost
 
-A 4-ligand smoke test **at exhaustiveness 8** gave **61–88 s per ligand per core
-(mean 75 s)** — about **222 core-hours** for TSSK6's 10,694 ligands.
-
-**The screen now runs at exhaustiveness 4**, with the top hits to be re-docked
-at 32. That should roughly halve the cost to **~110 core-hours** (~14 h on an
-8-P-core M1), but the halving is *inferred* from cost being roughly linear in
-exhaustiveness and has not been measured — the 75 s figure is the only timing
-actually taken. Re-measure on whichever machine runs it.
-
-An earlier estimate here of 5,000–10,000 core-hours for all five targets was
-about 7× too pessimistic: it scaled from the ATP redock and under-credited how
-much cheaper a 5-torsion lead-like ligand is than 15-torsion ATP. With n=4 and a
-wide range, treat any of these as an order of magnitude rather than a schedule.
-
-### What exhaustiveness 4 costs
-
-The CDK2 control showed Vina's *ranking* is unreliable even at exhaustiveness
-32. Halving to 4 reduces *search* thoroughness as well. The failure mode is not
-a mis-ranked hit — re-docking at 32 recovers those — but a real hit whose
-correct pose is never sampled, so it never reaches the shortlist at all. **That
-loss does not show up anywhere in the output.** Re-running the CDK2 ATP control
-at exhaustiveness 4 would measure it; that was not done, so the honest statement
-is that the coverage given up is unquantified.
+A 4-ligand smoke test gave **61–88 s per ligand per core (mean 75 s)**, so
+TSSK6's 10,694 ligands are **~222 core-hours**: roughly 2.3 days on 4 cores,
+~28 h on an 8-P-core M1, ~22 h on a 10-core M1 Max. An earlier estimate here of
+5,000–10,000 core-hours for all five targets was about 7× too pessimistic — it
+scaled from the ATP redock and under-credited how much cheaper a 5-torsion
+lead-like ligand is than 15-torsion ATP. With n=4 and a wide range, treat these
+as an order of magnitude rather than a schedule.
 
 ## Known false negatives and gotchas
 

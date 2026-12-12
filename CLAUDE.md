@@ -104,11 +104,10 @@ pruning the out-of-scope round-1 models. Neither is wanted.
    A 4-ligand smoke test of `run_screen.py` on TSSK6 **at exhaustiveness 8**
    gave **61-88 s per ligand per core, mean 75 s** - **~222 core-hours** for
    10,694 ligands.
-   **The screen now runs at `EXHAUSTIVENESS = 4`** (changed 2026-12-12), which
-   should roughly halve that to **~110 core-hours**, or ~14 h on an 8-P-core M1.
-   That halving is inferred from exhaustiveness being roughly linear in cost and
-   **has not been measured** - the 75 s figure is the only timing actually
-   taken. Re-measure on the machine that runs it:
+   Practical wall times for one target: ~2.3 days on 4 cores, **~28 h on an 8
+   P-core M1**, ~22 h on a 10-core M1 Max. The n=4 sample is small and the range
+   is wide, so treat these as an order of magnitude, not a schedule. Re-measure
+   on whichever machine runs it:
    `run_screen.py --target TSSK6 --limit 1 --jobs 1`, then
    `hours = seconds * 10694 / 3600 / workers`.
    **This supersedes the earlier 5,000-10,000 core-hour figure, which was ~7x
@@ -126,7 +125,7 @@ pruning the out-of-scope round-1 models. Neither is wanted.
    scripts and receptors but **nothing to dock**, and cannot regenerate the
    library because the raw input is untracked too. Settle file transport first.
 4. **Screen, then re-dock the hits at higher exhaustiveness** (pipeline step 6).
-   Screen parameters, two-tier: `--exhaustiveness 4
+   Screen parameters, standard two-tier practice: `--exhaustiveness 8
    --num_modes 3 --energy_range 3 --seed 42 --cpu 1` (one ligand per core,
    parallelised across ligands), padding-8 box, rigid receptor, default 0.375 A
    spacing. Re-dock hits at `--exhaustiveness 32-64 --num_modes 9`.
@@ -981,7 +980,7 @@ Vina can use it. The GPU forks are all third-party and none is a safe bet:
 Vina-GPU is OpenCL and its own repository says macOS is not recommended and not
 fully tested (Apple deprecated OpenCL for Metal), Uni-Dock is CUDA-only so
 NVIDIA-only, and VinaMetal is an unaffiliated Metal project this project has not
-assessed. **Do not go looking for a GPU option again** - at ~110 core-hours for
+assessed. **Do not go looking for a GPU option again** - at ~222 core-hours for
 TSSK6 the screen does not need one.
 
 What *does* differ by platform is core counting, which the script detects:
@@ -1015,17 +1014,6 @@ Design points that matter:
 - Raw poses (`results/screen_*_poses/`), the log, the `.meta` and the transfer
   archive are gitignored; **the results CSV is tracked**, because that is the
   finding.
-
-**Exhaustiveness is 4, not Vina's default 8** (changed 2026-12-12), with the
-top hits to be re-docked at 32. That halves the cost, and the risk is worth
-keeping in view: the CDK2 control showed Vina's *ranking* is unreliable even at
-exhaustiveness 32, and lowering to 4 reduces *search* thoroughness on top of
-that. The failure mode is not a mis-ranked hit - the re-dock at 32 fixes those -
-it is a real hit whose correct pose is never sampled, so it never reaches the
-shortlist. **That loss is invisible in the output.** Running the CDK2 ATP
-control at exhaustiveness 4 would show whether the known-correct pose still
-appears in the ensemble; it was offered and declined, so if a reviewer asks how
-much coverage was given up, the honest answer is that it was not measured.
 
 Reading the output: rank with the caveat the CDK2 control established - Vina's
 score alone is not a reliable ordering, so the top of the list is a shortlist
