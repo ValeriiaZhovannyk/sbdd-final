@@ -858,18 +858,42 @@ check on the magnitude, not a validation.
 run unattended on a second machine while that machine stays usable: workers are
 `nice`d, two cores are left free by default, and the run is resumable.
 
+On a second machine the sequence is **clone, unpack, sync, install Vina, run**.
+The unpack is easy to miss: a clone brings the scripts but none of the data.
+
 ```bash
-uv run python scripts/run_screen.py --target TSSK6 --dry-run    # verify inputs
-uv run python scripts/run_screen.py --target TSSK6 --limit 20   # smoke test
-nohup uv run python scripts/run_screen.py --target TSSK6 \
-    > results/screen_TSSK6.log 2>&1 &                           # the real run
+git clone <repo> && cd sbdd-final
+tar xzf screen_inputs_TSSK6.tar.gz      # REQUIRED - the inputs are gitignored
+uv sync
+uv run python scripts/run_screen.py --target TSSK6 --dry-run           # verify inputs
+uv run python scripts/run_screen.py --target TSSK6 --limit 1 --jobs 1  # time it
+nohup uv run python scripts/run_screen.py --target TSSK6 --reserve 4 --nice 15 \
+    > results/screen_TSSK6.log 2>&1 &                                  # the real run
 ```
+
+Vina must be on PATH — use the static binary from the AutoDock Vina GitHub
+releases or conda-forge; the PyPI `vina` package needs compilation and usually
+fails.
+
+**`--nice` runs opposite to the intuition.** Higher nice means *lower* priority
+(−20 highest, +19 lowest), so a **high** `--nice` is what keeps the machine
+usable: docking yields to everything else. The default is 10. Negative values
+raise priority but need root. `--reserve` is the intuitive direction — higher
+leaves more cores free.
+
+To size a run on an unfamiliar machine, `--limit 1 --jobs 1` gives clean
+single-core time with no worker contention, then
+`hours = seconds × 10694 ÷ 3600 ÷ workers`. One ligand is a noisy sample — the
+four timed here spanned 61–88 s — so `--limit 8 --jobs 1` gives something
+steadier. Neither is wasted: those results are written and the full run skips
+them.
 
 **No GPU is involved, and MPS does not apply.** AutoDock Vina is CPU-only —
 `vina --help` has no device flag, and MPS is Apple's machine-learning backend.
 The GPU forks are third-party: Vina-GPU is OpenCL and its repository says macOS
 is untested, Uni-Dock is CUDA-only, and VinaMetal is unaffiliated. None is
-needed: the screen costs about 222 core-hours for TSSK6.
+needed: the screen costs roughly 110 core-hours for TSSK6 at
+exhaustiveness 4.
 
 What the script does detect is **how to count cores**, which genuinely differs.
 On Apple Silicon it sizes the pool from performance cores only
@@ -898,13 +922,29 @@ account-gated vendor files and are not needed to dock.
 
 ### Cost
 
-A 4-ligand smoke test gave **61–88 s per ligand per core (mean 75 s)**, so
-TSSK6's 10,694 ligands are **~222 core-hours**: roughly 2.3 days on 4 cores,
-~28 h on an 8-P-core M1, ~22 h on a 10-core M1 Max. An earlier estimate here of
-5,000–10,000 core-hours for all five targets was about 7× too pessimistic — it
-scaled from the ATP redock and under-credited how much cheaper a 5-torsion
-lead-like ligand is than 15-torsion ATP. With n=4 and a wide range, treat these
-as an order of magnitude rather than a schedule.
+A 4-ligand smoke test **at exhaustiveness 8** gave **61–88 s per ligand per core
+(mean 75 s)** — about **222 core-hours** for TSSK6's 10,694 ligands.
+
+**The screen now runs at exhaustiveness 4**, with the top hits to be re-docked
+at 32. That should roughly halve the cost to **~110 core-hours** (~14 h on an
+8-P-core M1), but the halving is *inferred* from cost being roughly linear in
+exhaustiveness and has not been measured — the 75 s figure is the only timing
+actually taken. Re-measure on whichever machine runs it.
+
+An earlier estimate here of 5,000–10,000 core-hours for all five targets was
+about 7× too pessimistic: it scaled from the ATP redock and under-credited how
+much cheaper a 5-torsion lead-like ligand is than 15-torsion ATP. With n=4 and a
+wide range, treat any of these as an order of magnitude rather than a schedule.
+
+### What exhaustiveness 4 costs
+
+The CDK2 control showed Vina's *ranking* is unreliable even at exhaustiveness
+32. Halving to 4 reduces *search* thoroughness as well. The failure mode is not
+a mis-ranked hit — re-docking at 32 recovers those — but a real hit whose
+correct pose is never sampled, so it never reaches the shortlist at all. **That
+loss does not show up anywhere in the output.** Re-running the CDK2 ATP control
+at exhaustiveness 4 would measure it; that was not done, so the honest statement
+is that the coverage given up is unquantified.
 
 ## Known false negatives and gotchas
 

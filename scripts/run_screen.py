@@ -66,7 +66,10 @@ PREPARED = ROOT / "data/prepared"
 LIGANDS = ROOT / "data/enamine/screen_pdbqt"
 RESULTS = ROOT / "results"
 
-EXHAUSTIVENESS = 8      # Vina's default; standard for screening triage
+EXHAUSTIVENESS = 4      # Vina's default is 8; 4 here to halve the screen's
+                        # cost, with the top hits re-docked at 32. See the
+                        # coverage caveat in CLAUDE.md: this trades search
+                        # thoroughness, not just ranking quality.
 NUM_MODES = 3           # only the best score ranks, but keep a little geometry
 ENERGY_RANGE = 3
 SEED = 42

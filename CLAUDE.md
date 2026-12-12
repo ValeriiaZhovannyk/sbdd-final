@@ -101,20 +101,23 @@ pruning the out-of-scope round-1 models. Neither is wanted.
    conversion". All 10,694 converted, zero failures, and TSSK6's set is a strict
    superset of the other four, so the one conversion serves every target.
 2. **The screen's cost is measured, and it is far cheaper than first estimated.**
-   A 4-ligand smoke test of `run_screen.py` on TSSK6 (exhaustiveness 8,
-   padding-8 box, `--cpu 1`) gave **61-88 s per ligand per core, mean 75 s**.
-   That is **~222 core-hours for TSSK6's 10,694 ligands**, and ~1,100 for all
-   five targets.
+   A 4-ligand smoke test of `run_screen.py` on TSSK6 **at exhaustiveness 8**
+   gave **61-88 s per ligand per core, mean 75 s** - **~222 core-hours** for
+   10,694 ligands.
+   **The screen now runs at `EXHAUSTIVENESS = 4`** (changed 2026-12-12), which
+   should roughly halve that to **~110 core-hours**, or ~14 h on an 8-P-core M1.
+   That halving is inferred from exhaustiveness being roughly linear in cost and
+   **has not been measured** - the 75 s figure is the only timing actually
+   taken. Re-measure on the machine that runs it:
+   `run_screen.py --target TSSK6 --limit 1 --jobs 1`, then
+   `hours = seconds * 10694 / 3600 / workers`.
    **This supersedes the earlier 5,000-10,000 core-hour figure, which was ~7x
    too pessimistic.** That estimate scaled from the ATP redock and assumed
    dropping from 15 torsions to 5 only halved the cost; in fact the
-   degrees-of-freedom reduction matters far more than that, and a lead-like
-   24-heavy-atom ligand is much cheaper than ATP. Keep the lesson: scaling
-   across a large change in ligand flexibility is unreliable, so say so when
-   quoting such an estimate.
-   Practical wall times for one target: ~2.3 days on 4 cores, **~28 h on an 8
-   P-core M1, ~22 h on a 10-core M1 Max**. The n=4 sample is small and the
-   range is wide, so treat these as an order of magnitude, not a schedule.
+   degrees-of-freedom reduction matters far more, and a lead-like 24-heavy-atom
+   ligand is much cheaper than ATP. Keep the lesson: scaling across a large
+   change in ligand flexibility is unreliable, so say so when quoting such an
+   estimate.
    **No GPU is needed, and none is available anyway** - see "Virtual screen".
 
 3. **A cloud run still has a data problem.** `data/enamine/` is gitignored - 77 MB
@@ -123,7 +126,7 @@ pruning the out-of-scope round-1 models. Neither is wanted.
    scripts and receptors but **nothing to dock**, and cannot regenerate the
    library because the raw input is untracked too. Settle file transport first.
 4. **Screen, then re-dock the hits at higher exhaustiveness** (pipeline step 6).
-   Screen parameters, standard two-tier practice: `--exhaustiveness 8
+   Screen parameters, two-tier: `--exhaustiveness 4
    --num_modes 3 --energy_range 3 --seed 42 --cpu 1` (one ligand per core,
    parallelised across ligands), padding-8 box, rigid receptor, default 0.375 A
    spacing. Re-dock hits at `--exhaustiveness 32-64 --num_modes 9`.
@@ -945,12 +948,31 @@ is for** and which CSVs it comes from; keep it current when figures change.
 the inputs to another machine). Written to run unattended on a second machine
 while that machine stays usable.
 
+On a second machine the full sequence is **clone, unpack, sync, install Vina,
+run** - the unpack is the step that gets forgotten, because a clone has the
+scripts but none of the data:
+
 ```bash
-uv run python scripts/run_screen.py --target TSSK6 --dry-run     # check inputs
-uv run python scripts/run_screen.py --target TSSK6 --limit 20    # smoke test
-nohup uv run python scripts/run_screen.py --target TSSK6 \
-    > results/screen_TSSK6.log 2>&1 &                            # the real run
+git clone <repo> && cd sbdd-final
+tar xzf screen_inputs_TSSK6.tar.gz        # REQUIRED: inputs are gitignored
+uv sync
+uv run python scripts/run_screen.py --target TSSK6 --dry-run           # check inputs
+uv run python scripts/run_screen.py --target TSSK6 --limit 1 --jobs 1  # time it
+nohup uv run python scripts/run_screen.py --target TSSK6 --reserve 4 --nice 15 \
+    > results/screen_TSSK6.log 2>&1 &                                  # the real run
 ```
+
+To size a run on an unfamiliar machine: `--limit 1 --jobs 1` gives clean
+single-core time with no contention between workers, then
+`hours = seconds * 10694 / 3600 / workers`. One ligand is noisy - the four timed
+here spanned 61-88 s - so `--limit 8 --jobs 1` buys a steadier number. Neither
+is wasted: the results are written and the full run skips those ligands later.
+
+**`--nice` runs backwards from the intuition, and this gets asked.** Higher nice
+means **lower** priority (-20 highest, +19 lowest), so a *high* `--nice` is what
+keeps the machine usable - the docking yields to everything else. The default is
+**10**, not 0. Negative values would raise priority but need root. `--reserve`
+is the intuitive direction: higher leaves more cores free.
 
 **There is no GPU path for Vina, and MPS in particular does not apply.**
 `vina --help` on 1.2.5 exposes no device flag; its only parallelism is `--cpu`,
@@ -959,7 +981,7 @@ Vina can use it. The GPU forks are all third-party and none is a safe bet:
 Vina-GPU is OpenCL and its own repository says macOS is not recommended and not
 fully tested (Apple deprecated OpenCL for Metal), Uni-Dock is CUDA-only so
 NVIDIA-only, and VinaMetal is an unaffiliated Metal project this project has not
-assessed. **Do not go looking for a GPU option again** - at ~222 core-hours for
+assessed. **Do not go looking for a GPU option again** - at ~110 core-hours for
 TSSK6 the screen does not need one.
 
 What *does* differ by platform is core counting, which the script detects:
@@ -993,6 +1015,17 @@ Design points that matter:
 - Raw poses (`results/screen_*_poses/`), the log, the `.meta` and the transfer
   archive are gitignored; **the results CSV is tracked**, because that is the
   finding.
+
+**Exhaustiveness is 4, not Vina's default 8** (changed 2026-12-12), with the
+top hits to be re-docked at 32. That halves the cost, and the risk is worth
+keeping in view: the CDK2 control showed Vina's *ranking* is unreliable even at
+exhaustiveness 32, and lowering to 4 reduces *search* thoroughness on top of
+that. The failure mode is not a mis-ranked hit - the re-dock at 32 fixes those -
+it is a real hit whose correct pose is never sampled, so it never reaches the
+shortlist. **That loss is invisible in the output.** Running the CDK2 ATP
+control at exhaustiveness 4 would show whether the known-correct pose still
+appears in the ensemble; it was offered and declined, so if a reviewer asks how
+much coverage was given up, the honest answer is that it was not measured.
 
 Reading the output: rank with the caveat the CDK2 control established - Vina's
 score alone is not a reliable ordering, so the top of the list is a shortlist
