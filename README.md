@@ -875,6 +875,12 @@ Vina must be on PATH — use the static binary from the AutoDock Vina GitHub
 releases or conda-forge; the PyPI `vina` package needs compilation and usually
 fails.
 
+**Windows is supported.** `--nice` has no `os.nice` to use there, so it maps
+onto a Windows priority class (BELOW_NORMAL, or IDLE at `--nice 15`+); core
+counting falls back to `os.cpu_count()`. Background it with
+`Start-Process -NoNewWindow` rather than `nohup`. Vina ships a Windows binary.
+The startup banner names the priority mechanism in use.
+
 **`--nice` runs opposite to the intuition.** Higher nice means *lower* priority
 (−20 highest, +19 lowest), so a **high** `--nice` is what keeps the machine
 usable: docking yields to everything else. The default is 10. Negative values

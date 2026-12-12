@@ -9,8 +9,21 @@ costs more than the ligands in flight.
 
 Background it and keep working:
 
+    # Linux / macOS
     nohup uv run python scripts/run_screen.py --target TSSK6 \\
         > results/screen_TSSK6.log 2>&1 &
+
+    # Windows PowerShell - `nohup` does not exist there
+    Start-Process -NoNewWindow uv `
+        -ArgumentList "run","python","scripts/run_screen.py","--target","TSSK6" `
+        -RedirectStandardOutput results\\screen_TSSK6.log `
+        -RedirectStandardError  results\\screen_TSSK6.err
+
+Windows works, with two differences handled by the script: there is no
+`os.nice`, so `--nice` is mapped onto a Windows priority class instead
+(BELOW_NORMAL, or IDLE at `--nice 15`+), and core counting falls back to
+`os.cpu_count()`. Vina ships a Windows binary; `shutil.which` finds `vina.exe`
+via PATHEXT.
 
 ## About GPUs, and Apple Silicon in particular
 
@@ -101,6 +114,10 @@ def detect_cores() -> tuple[int, str]:
         return n, (f"{sysname}/{machine}: {n} cores in this process's affinity "
                    f"mask (respects taskset/cgroup limits)")
     n = os.cpu_count() or 1
+    if sysname == "Windows":
+        return n, (f"Windows/{machine}: {n} logical processors "
+                   f"(os.cpu_count; Windows has no affinity-mask equivalent "
+                   f"here)")
     return n, f"{sysname}/{machine}: {n} cores"
 
 
@@ -122,6 +139,38 @@ def vina_binary(explicit: str | None) -> tuple[str, str]:
 
 
 # ------------------------------------------------------------------ one dock
+def priority_kwargs(niceness: int) -> dict:
+    """Run a worker at reduced priority, on whichever OS this is.
+
+    POSIX gets `os.nice`. **Windows has no `os.nice` and does not support
+    `preexec_fn` at all**, so an earlier version of this silently ran every
+    worker at normal priority there - the machine would have been unusable
+    during a screen, which is the one thing `--nice` exists to prevent. Windows
+    instead takes a priority *class* at creation time, so the nice value is
+    mapped onto one.
+    """
+    if niceness <= 0:
+        return {}
+    if hasattr(os, "nice"):                     # Linux, macOS
+        return {"preexec_fn": lambda: os.nice(niceness)}        # noqa: PLW1509
+    below = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", None)
+    idle = getattr(subprocess, "IDLE_PRIORITY_CLASS", None)
+    if below is None or idle is None:           # not Windows either: give up
+        return {}
+    return {"creationflags": idle if niceness >= 15 else below}
+
+
+def priority_description(niceness: int) -> str:
+    if niceness <= 0:
+        return "normal priority"
+    if hasattr(os, "nice"):
+        return f"nice +{niceness}"
+    if getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", None) is None:
+        return "normal priority (this OS offers no way to lower it)"
+    return ("Windows IDLE priority class" if niceness >= 15
+            else "Windows BELOW_NORMAL priority class")
+
+
 def dock_one(exe: str, receptor: Path, box: Path, lig: Path, out: Path,
              exhaustiveness: int, niceness: int) -> dict:
     cid = lig.stem
@@ -131,9 +180,7 @@ def dock_one(exe: str, receptor: Path, box: Path, lig: Path, out: Path,
            "--config", str(box), "--exhaustiveness", str(exhaustiveness),
            "--num_modes", str(NUM_MODES), "--energy_range", str(ENERGY_RANGE),
            "--seed", str(SEED), "--cpu", "1", "--out", str(out)]
-    kw = {}
-    if niceness and hasattr(os, "nice"):
-        kw["preexec_fn"] = lambda: os.nice(niceness)            # noqa: PLW1509
+    kw = priority_kwargs(niceness)
     t0 = time.time()
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, **kw)
@@ -247,7 +294,7 @@ def main():
     print(f"vina            {ver}  ({exe})")
     print(f"cores           {how}")
     print(f"parallel        {jobs} ligands at once, {args.reserve} core(s) left "
-          f"free, nice +{args.nice}")
+          f"free, {priority_description(args.nice)}")
     print(f"params          exhaustiveness {args.exhaustiveness}, "
           f"num_modes {NUM_MODES}, seed {SEED}, --cpu 1 per ligand")
     print(f"results         {out_csv.relative_to(ROOT)}  (appended, resumable)")

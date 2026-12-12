@@ -967,6 +967,18 @@ single-core time with no contention between workers, then
 here spanned 61-88 s - so `--limit 8 --jobs 1` buys a steadier number. Neither
 is wasted: the results are written and the full run skips those ligands later.
 
+**Windows works, with two differences the script handles.** There is no
+`os.nice` on Windows and `preexec_fn` is not supported there at all, so an
+early version silently ran every worker at normal priority - the one thing
+`--nice` exists to prevent. The nice value is now mapped onto a Windows
+priority class instead (BELOW_NORMAL, or IDLE at `--nice 15`+), and core
+counting falls back to `os.cpu_count()` since there is no affinity-mask
+equivalent. `nohup` does not exist on Windows either; use
+`Start-Process -NoNewWindow` with `-RedirectStandardOutput`. Vina ships a
+Windows binary and `shutil.which` finds `vina.exe` via PATHEXT. The startup
+banner prints which priority mechanism is actually in use, so a silent
+no-op cannot recur.
+
 **`--nice` runs backwards from the intuition, and this gets asked.** Higher nice
 means **lower** priority (-20 highest, +19 lowest), so a *high* `--nice` is what
 keeps the machine usable - the docking yields to everything else. The default is
