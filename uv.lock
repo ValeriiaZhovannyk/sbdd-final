@@ -2999,7 +2999,6 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "biopython" },
-    { name = "boltz-community" },
     { name = "gemmi" },
     { name = "matplotlib" },
     { name = "meeko" },
@@ -3016,6 +3015,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+boltz = [
+    { name = "boltz-community" },
+]
 dev = [
     { name = "ipykernel" },
 ]
@@ -3023,7 +3025,6 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "biopython", specifier = ">=1.88" },
-    { name = "boltz-community", specifier = ">=2.15.2" },
     { name = "gemmi", specifier = ">=0.7.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "meeko", specifier = ">=0.8.0" },
@@ -3040,6 +3041,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+boltz = [{ name = "boltz-community", specifier = ">=2.15.2" }]
 dev = [{ name = "ipykernel", specifier = ">=6.30.0" }]
 
 [[package]]

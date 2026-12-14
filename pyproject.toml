@@ -4,7 +4,6 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "biopython>=1.88",
-    "boltz-community>=2.15.2",
     "gemmi>=0.7.0",
     "matplotlib>=3.11.2",
     "meeko>=0.8.0",
@@ -27,4 +26,14 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ipykernel>=6.30.0",
+]
+
+# Boltz-2 is NOT a default dependency. It pulls ~2.5 GB of CUDA-enabled torch,
+# which is pure waste on a machine that will not run it - and Boltz was run on
+# a second machine anyway (scripts/run_boltz.sh). Everything that *reads* its
+# output (scripts/boltz_vina_comparison.py) needs only gemmi + rdkit + pandas,
+# which are declared above. Install it only where it will actually run:
+#     uv sync --group boltz
+boltz = [
+    "boltz-community>=2.15.2",
 ]

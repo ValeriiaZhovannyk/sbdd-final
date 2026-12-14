@@ -86,12 +86,23 @@ def save(fig, name, note):
 
 # ---------------------------------------------------------------- fig 01
 def fig01_selection_funnel():
-    """Hard-coded only because these stage counts live in prose, not one CSV."""
+    """Hard-coded only because these stage counts live in prose, not one CSV.
+
+    **Every bar is a count of candidate targets, including the last one.** It
+    used to end on "AF3 jobs approved, 5", which silently changed units: 5 is
+    4 targets plus the CDK2 benchmark, and a benchmark is added to the queue
+    rather than surviving a filter. Drawn as a bar it also made the funnel look
+    as though selection ended at 5 candidates. The benchmark is annotated
+    instead, and the 15 -> 4 step - tier 1 advancing in full, tier 2 only for
+    the Tdark whitespace candidates - is now its own bar, because that step is
+    a deliberate choice about AF3 quota and readers ask about it. See README's
+    "Stage 6" section.
+    """
     stages = [("Pharos export", 186), ("active accession", 184),
               ("protein kinase", 98), ("no kinase-domain PDB", 69),
               ("usable domain annotation", 67), ("catalytically competent", 39),
               ("< 60% id to a solved kinase", 26), ("biologically valid", 15),
-              ("AF3 jobs approved", 5)]
+              ("tier 1 + Tdark whitespace", 4)]
     labels = [s for s, _ in stages][::-1]
     vals = [v for _, v in stages][::-1]
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
@@ -101,10 +112,15 @@ def fig01_selection_funnel():
         ax.text(v + 3, y, f"{v}", va="center", ha="left", color=INK,
                 fontsize=9, fontweight="bold")
     ax.set_xlim(0, 205)
-    ax.set_xlabel("targets remaining")
-    ax.set_title("Target selection: 186 Pharos kinases to 5 AF3 jobs")
+    ax.set_xlabel("candidate targets remaining")
+    ax.set_title("Target selection: 186 Pharos kinases to 4 targets")
+    ax.annotate("+ CDK2 benchmark\n= 5 AF3 jobs", xy=(4, 0), xytext=(34, 0.62),
+                va="center", fontsize=8.5, color=BENCH,
+                arrowprops=dict(arrowstyle="-", color=BENCH, linewidth=1.0,
+                                shrinkA=2, shrinkB=2))
     tidy(ax, "x")
-    save(fig, "fig01_selection_funnel.png", "the selection funnel")
+    save(fig, "fig01_selection_funnel.png",
+         "the selection funnel, ending on targets not jobs")
 
 
 # ---------------------------------------------------------------- fig 02
@@ -633,6 +649,180 @@ png tssk6_pocket.png, width=2000, height=1500, dpi=300, ray=1
           "(run with: pymol -cq <file>)")
 
 
+# ---------------------------------------------------------------- fig 10
+def fig10_vina_vs_boltz():
+    """Do Vina and Boltz-2 rank the same compounds? They do not.
+
+    Left is the comparison that matters and the result is a null one, so the
+    panel is built to make the null legible rather than to hide it: the cloud is
+    shapeless and the caption says so. The x range is the honest caveat - these
+    are the top 1% only, so the Vina scores span about a kcal/mol, inside Vina's
+    own error, and this is a range-restricted correlation. It cannot show the
+    methods disagree in general, only that Vina's ordering within the shortlist
+    carries nothing Boltz recognises.
+
+    Right is where the two do covary, and it is not chemistry: Boltz's affinity
+    tracks ligand size. Deliberately *not* plotted as the ligand-efficiency
+    correlation, which looks like agreement (rho +0.57) but is mostly the shared
+    1/heavy-atom denominator of the two efficiency measures.
+    """
+    if not have("boltz_vina_comparison.csv"):
+        return
+    from scipy.stats import spearmanr
+    d = pd.read_csv(RES / "boltz_vina_comparison.csv").query("status == 'ok'")
+
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.9))
+
+    # Correlate on pIC50, the quantity actually plotted. Boltz reports
+    # log10(IC50), so rho against the raw value carries the opposite sign
+    # to the trend the reader sees.
+    r1, p1 = spearmanr(d.vina_score, d.boltz_pic50)
+    ax.plot(d.vina_score, d.boltz_pic50, "o", color=COLOR["TSSK6"],
+            markersize=7, alpha=0.65, markeredgecolor=SURF, markeredgewidth=0.8)
+    ax.set(xlabel="AutoDock Vina score (kcal/mol)",
+           ylabel="Boltz-2 predicted pIC$_{50}$",
+           title="Two scoring functions, no shared ranking")
+    ax.text(0.03, 0.95, f"Spearman $\\rho$ = {r1:+.2f}   p = {p1:.2f}\n"
+            f"n = {len(d)}, top 1% of the screen",
+            transform=ax.transAxes, va="top", fontsize=9, color=INK)
+    ax.text(0.03, 0.05,
+            f"Vina spans only {d.vina_score.max() - d.vina_score.min():.2f} "
+            "kcal/mol here\n(inside its own error): range-restricted",
+            transform=ax.transAxes, va="bottom", fontsize=8, color=CRIT)
+    tidy(ax, "both")
+
+    r2, p2 = spearmanr(d.n_heavy_atoms, d.boltz_pic50)
+    ax2.plot(d.n_heavy_atoms, d.boltz_pic50, "o", color=COLOR["TSSK6"],
+             markersize=7, alpha=0.65, markeredgecolor=SURF,
+             markeredgewidth=0.8)
+    coef = np.polyfit(d.n_heavy_atoms, d.boltz_pic50, 1)
+    xs = np.array([d.n_heavy_atoms.min(), d.n_heavy_atoms.max()])
+    ax2.plot(xs, np.polyval(coef, xs), "-", color=CRIT, linewidth=1.6,
+             zorder=1)
+    ax2.set(xlabel="heavy atoms", ylabel="Boltz-2 predicted pIC$_{50}$",
+            title="What Boltz-2 does track: size")
+    ax2.text(0.03, 0.95, f"Spearman $\\rho$ = {r2:+.2f}   p = {p2:.3f}",
+             transform=ax2.transAxes, va="top", fontsize=9, color=INK)
+    tidy(ax2, "both")
+
+    save(fig, "fig10_vina_vs_boltz.png",
+         f"Vina vs Boltz rho={r1:+.2f} (n.s.); size rho={r2:+.2f}")
+
+
+# ---------------------------------------------------------------- fig 11
+def fig11_boltz_binder_probability():
+    """Boltz-2 is confident about the pose and unconvinced about binding.
+
+    The decision line at 0.5 is the point of the left panel: not one of the 107
+    clears it. Drawn as the whole axis 0-1 rather than zoomed to the data, since
+    a histogram rescaled to its own range would hide exactly the gap that is the
+    finding.
+    """
+    if not have("boltz_vina_comparison.csv"):
+        return
+    d = pd.read_csv(RES / "boltz_vina_comparison.csv").query("status == 'ok'")
+
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.9))
+
+    ax.hist(d.affinity_probability_binary, bins=np.linspace(0, 1, 26),
+            color=COLOR["TSSK6"], edgecolor=SURF, linewidth=0.8)
+    ax.axvline(0.5, color=CRIT, linestyle="--", linewidth=1.6)
+    ax.text(0.52, 0.94, "binder / non-binder\ndecision line", color=CRIT,
+            transform=ax.get_xaxis_transform(), va="top", fontsize=8.5)
+    ax.set(xlim=(0, 1), xlabel="Boltz-2 binary binder probability",
+           ylabel="compounds", title="None of the 107 is called a binder")
+    ax.text(0.56, 0.62, f"max = {d.affinity_probability_binary.max():.2f}\n"
+            f"median = {d.affinity_probability_binary.median():.2f}",
+            transform=ax.transAxes, va="top", fontsize=9, color=INK)
+    tidy(ax)
+
+    ax2.hist(d.ligand_iptm, bins=np.linspace(0.8, 1.0, 21),
+             color=COLOR["TSSK6"], edgecolor=SURF, linewidth=0.8)
+    ax2.set(xlabel="ligand ipTM (pose confidence)", ylabel="compounds",
+            title="…while every pose is confidently placed")
+    ax2.text(0.03, 0.95, f"median = {d.ligand_iptm.median():.2f}\n"
+             f"range {d.ligand_iptm.min():.2f}-{d.ligand_iptm.max():.2f}",
+             transform=ax2.transAxes, va="top", fontsize=9, color=INK)
+    tidy(ax2)
+
+    save(fig, "fig11_boltz_binder_probability.png",
+         f"max prob {d.affinity_probability_binary.max():.2f}, "
+         f"median ipTM {d.ligand_iptm.median():.2f}")
+
+
+# ---------------------------------------------------------------- fig 12
+def fig12_pose_agreement():
+    """Same pocket, different pose - the two statements kept apart.
+
+    The 2 A line is the usual "same pose" convention. Vina's best of three
+    modes is used, not its top-scored one, for the reason the CDK2 control
+    established: the right answer can sit below the top of the ensemble, so
+    asking whether Boltz's pose is anywhere in Vina's ensemble is the fairer
+    question. It barely is.
+    """
+    if not have("boltz_vina_comparison.csv"):
+        return
+    d = pd.read_csv(RES / "boltz_vina_comparison.csv").query("status == 'ok'")
+    agree = int((d.rmsd_best <= 2.0).sum())
+    hero = d.loc[d.rmsd_best.idxmin()]
+
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.9))
+
+    ax.hist(d.rmsd_best, bins=18, color=COLOR["TSSK6"], edgecolor=SURF,
+            linewidth=0.8)
+    ax.axvline(2.0, color=CRIT, linestyle="--", linewidth=1.6)
+    ax.text(2.2, 0.94, "2 Å: same pose", color=CRIT,
+            transform=ax.get_xaxis_transform(), va="top", fontsize=8.5)
+    ax.set(xlabel="ligand RMSD, Vina best of 3 modes vs Boltz-2 (Å)",
+           ylabel="compounds", title="The poses do not agree")
+    ax.text(0.97, 0.95, f"{agree} of {len(d)} within 2 Å\n"
+            f"median {d.rmsd_best.median():.1f} Å",
+            transform=ax.transAxes, va="top", ha="right", fontsize=9,
+            color=INK)
+    # The single agreeing compound, named from the CSV rather than typed in, so
+    # the label cannot drift from the data if the comparison is re-run.
+    # Label sits in the empty band above the short left-hand bars and the
+    # arrow drops almost vertically, so neither crosses the distribution.
+    ax.annotate(f"{hero.catalog_id}\nVina rank {int(hero.vina_rank)} of 10,694",
+                xy=(hero.rmsd_best + 0.21, 2.3), xytext=(2.15, 10.9),
+                fontsize=8.5, color=CRIT, ha="left", va="center",
+                # relpos pins the tail to the label's bottom-left corner;
+                # the default (0.5, 0.5) leaves from the centre and the
+                # connector then cuts diagonally across the distribution.
+                arrowprops=dict(arrowstyle="->", color=CRIT, linewidth=1.3,
+                                relpos=(0.0, 0.0), shrinkA=4, shrinkB=2))
+    tidy(ax)
+
+    sc = ax2.scatter(d.pocket_jaccard, d.rmsd_best, c=d.centroid_distance,
+                     cmap="viridis_r", s=46, edgecolor=SURF, linewidth=0.8)
+    ax2.axhline(2.0, color=CRIT, linestyle="--", linewidth=1.4, zorder=1)
+    cb = fig.colorbar(sc, ax=ax2, pad=0.02)
+    cb.set_label("ligand centroid distance (Å)", fontsize=8.5, color=INK2)
+    cb.outline.set_visible(False)
+    ax2.set(xlabel="binding-site residue overlap (Jaccard, 4 Å)",
+            ylabel="ligand RMSD (Å)", title="…but the site is the same site")
+    ax2.plot([hero.pocket_jaccard], [hero.rmsd_best], "o", markersize=13,
+             markerfacecolor="none", markeredgecolor=CRIT, markeredgewidth=1.8,
+             zorder=5)
+    ax2.annotate(f"{hero.catalog_id}\n{hero.rmsd_best:.2f} Å, Jaccard "
+                 f"{hero.pocket_jaccard:.2f}",
+                 xy=(hero.pocket_jaccard, hero.rmsd_best), xytext=(-14, 34),
+                 textcoords="offset points", fontsize=8.5, color=CRIT,
+                 ha="right", va="bottom",
+                 arrowprops=dict(arrowstyle="->", color=CRIT, linewidth=1.3,
+                                 shrinkA=0, shrinkB=7))
+    ax2.text(0.03, 0.95, f"Jaccard median {d.pocket_jaccard.median():.2f}\n"
+             f"shared residues {int(d.common_residues.median())} of "
+             f"{int(d.vina_pocket_size.median())}",
+             transform=ax2.transAxes, va="top", fontsize=9, color=INK)
+    tidy(ax2, "both")
+
+    save(fig, "fig12_pose_agreement.png",
+         f"{agree}/{len(d)} within 2 A ({hero.catalog_id}, Vina rank "
+         f"{int(hero.vina_rank)}), Jaccard median "
+         f"{d.pocket_jaccard.median():.2f}")
+
+
 def main():
     FIG.mkdir(parents=True, exist_ok=True)
     PML.mkdir(parents=True, exist_ok=True)
@@ -640,7 +830,9 @@ def main():
     for fn in (fig01_selection_funnel, fig02_model_quality,
                fig03_benchmark_1hck, fig04_pocket_detection,
                fig05_search_vs_ranking, fig06_seed_consistency,
-               fig07_library_funnel, fig08_prodigy, fig09_why_tssk6):
+               fig07_library_funnel, fig08_prodigy, fig09_why_tssk6,
+               fig10_vina_vs_boltz, fig11_boltz_binder_probability,
+               fig12_pose_agreement):
         print(f"{fn.__name__}:")
         fn()
     write_pml()

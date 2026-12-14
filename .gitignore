@@ -111,5 +111,13 @@ results/fpocket/*_out/pockets/*_vert.pqr
 # RESULTS csv stays tracked - that is the finding.
 screen_inputs_*.tar.gz
 results/screen_*_poses/
+results/screen_*_results/poses/
 results/screen_*.log
 results/screen_*.meta
+
+# Raw Boltz-2 output: ~220 MB of predicted CIFs, confidence and affinity JSONs
+# for the 107 re-scored compounds, as delivered by the second machine (hence the
+# doubled folder name and the __MACOSX sidecar - that is how the zip extracts,
+# and scripts/boltz_vina_comparison.py reads the nested path as-is). The finding
+# is results/boltz_vina_comparison.csv, which IS tracked.
+results/boltz_analysis/

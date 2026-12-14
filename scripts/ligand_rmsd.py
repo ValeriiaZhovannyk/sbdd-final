@@ -164,9 +164,17 @@ def _generic_query(ref: Chem.Mol) -> Chem.Mol:
     return Chem.AdjustQueryProperties(Chem.Mol(ref), params)
 
 
-def rmsd_in_place(probe: Chem.Mol, ref: Chem.Mol, prefix: str = "") -> dict:
-    """Symmetry-aware RMSD without aligning, whole molecule and per moiety."""
-    parts = moieties(ref)
+def rmsd_in_place(probe: Chem.Mol, ref: Chem.Mol, prefix: str = "",
+                  parts: dict[str, list[int]] | None = None) -> dict:
+    """Symmetry-aware RMSD without aligning, whole molecule and per moiety.
+
+    `parts` defaults to the ATP moiety split, which is what the two docking
+    callers want. Pass `parts={}` for a drug-like ligand to get the whole
+    molecule only: `moieties` is exact for ATP by construction and refuses
+    anything whose atoms it cannot partition into adenine / ribose /
+    triphosphate, so it cannot be applied to an Enamine compound.
+    """
+    parts = moieties(ref) if parts is None else parts
     rc = ref.GetConformer().GetPositions()
     pc = probe.GetConformer().GetPositions()
     matches = probe.GetSubstructMatches(_generic_query(ref), uniquify=False,

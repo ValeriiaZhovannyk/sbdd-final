@@ -4,7 +4,7 @@
 
 # 1. Очищення та завантаження моделі (замініть на точну назву вашого файлу)
 close session
-open /Users/elizavetafisun/Documents/structure-drug-design/sbdd-final/data/af3_models/fold_tssk6_1_273_atp_mg/fold_tssk6_1_273_atp_mg_model_0.cif
+open /home/valerie/Desktop/Master/sbdd/sbdd-final/data/af3_models/fold_tssk6_1_273_atp_mg/fold_tssk6_1_273_atp_mg_model_0.cif
 
 # 2. Білий фон, вимкнене обрізання камери та м'яке світло
 set bgColor white
