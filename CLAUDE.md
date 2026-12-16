@@ -736,15 +736,58 @@ error.
 | Vina best-by-adenine (pose 4/9) | 1.97 | **0.34** | 1.39 | 2.91 |
 | Vina best-by-whole (pose 7/9) | **0.42** | 0.39 | 0.45 | 0.42 |
 
-**Vina's search succeeded and its scoring function failed.** Two of the nine
-poses have essentially correct adenine (0.34 and 0.39 A) at ranks 4 and 7, while
-the top-ranked pose sits 2.84 A out. The whole nine-pose ensemble spans
-0.34 kcal/mol, inside Vina's own error, so the ranking is effectively noise.
-This is the predicted consequence of scoring a 4-minus ligand with no
-electrostatic term, now quantified.
+Two of the nine poses have essentially correct adenine (0.34 and 0.39 A) at
+ranks 4 and 7, while the top-ranked pose sits 2.84 A out. The whole nine-pose
+ensemble spans 0.34 kcal/mol, inside Vina's own error, so the ranking here is
+effectively noise.
 
-Consequence for everything downstream: **judge a redock on whether the reference
-pose appears in the ensemble, not on whether Vina ranked it first.**
+**This section used to read "Vina's search succeeded and its scoring function
+failed". That attribution is wrong - see "The receptor, not the scoring
+function" below.** Every number above stands; what does not is blaming the
+scoring function, because this redock is into the AF3 apo model and the control
+never tested the receptor. Docked into a receptor built from 1HCK, Vina ranks
+the crystal pose first.
+
+Consequence for everything downstream, and this part is unaffected: **judge a
+redock on whether the reference pose appears in the ensemble, not on whether
+Vina ranked it first.**
+
+### The receptor, not the scoring function
+
+**Measured (2026-12-16)**, `scripts/crystal_receptor_control.py` ->
+`results/crystal_receptor_control.csv` and
+`results/pocket_sidechain_deviation.csv`, figures `fig13` and `fig14`. The same
+ligand, the same box file, `--cpu 1`, two receptors.
+
+| arm | exh | box | top adenine vs crystal | best in ensemble | its rank | ranked 1st |
+|---|---|---|---|---|---|---|
+| AF3 model | 32 | pad 5 | **2.92** | 0.34 | 4 of 9 | no |
+| **1HCK crystal** | 32 | pad 5 | **0.38** | 0.33 | 4 of 9 | **yes** |
+| AF3 model | 8 | pad 8 | **2.83** | 0.37 | 2 of 3 | no |
+| **1HCK crystal** | 8 | pad 8 | **0.45** | 0.45 | 1 of 3 | **yes** |
+
+- **Swap the receptor and the ranking comes right, at both search strengths.**
+  The model arm re-runs the published control on this machine rather than
+  reading the stored CSV, because `vina --seed` reproduces only for a fixed
+  binary *and* thread count; it reproduces the stored result (2.92 vs 2.84, same
+  rank-4 pose at 0.34).
+- **The mechanism is the side chains.** Pocket backbone agrees at 0.36 A and the
+  co-folded ATP at 0.39 A, but the same pocket's side chains are **0.97 A** out
+  - Thr14 1.99, Phe82 1.82, Glu81 1.52, Gln131 1.42, Glu12 1.36. Phe82 and
+  Glu81 are the hinge. **No QC metric in this project reports that number**:
+  pocket pLDDT, ATP RMSD and CA RMSD are all blind to it.
+- **Both receptors get the same box**, asserted by the script rather than
+  assumed, so the receptor is the only variable.
+- **Caveats to state, not bury.** Redocking ATP into its own cognate crystal is
+  self-docking, the most optimistic case there is, so part of the crystal arm's
+  success is the easiness of the test. And this is one protein with one ligand:
+  the direction is unambiguous, the magnitude is not generalisable.
+- **An earlier hypothesis - that the screen's bigger box and exhaustiveness 8
+  had under-powered the search - was tested and is false.** CDK2 at screen
+  settings still finds the crystal pose (0.37 A, rank 2 of 3) and TSSK6 recovers
+  its co-folded ATP at 0.97 A **ranked first**. Search strength is not what ails
+  the screen. The TSSK6 arm is scored against the co-folded ATP of its own
+  model, so it is self-consistency, not accuracy.
 
 ### Docking vs co-folding on the four unsolved targets
 

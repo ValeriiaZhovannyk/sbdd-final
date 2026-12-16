@@ -633,6 +633,107 @@ png tssk6_pocket.png, width=2000, height=1500, dpi=300, ray=1
           "(run with: pymol -cq <file>)")
 
 
+# ---------------------------------------------------------------- fig 13
+def fig13_receptor_vs_scoring():
+    """The one variable that was never tested: the receptor itself.
+
+    `fig05` reads the CDK2 control as "the search works, the scoring fails".
+    That reading assumed the AF3 receptor was right. Docking the same ligand,
+    in the same box, into a receptor built from 1HCK says otherwise - so this
+    panel exists to keep `fig05` honest and must be read beside it.
+    """
+    if not have("crystal_receptor_control.csv"):
+        return
+    d = pd.read_csv(RES / "crystal_receptor_control.csv")
+    d = d[d.symbol == "CDK2"]                     # only the benchmark has truth
+    exhs = sorted(d.exhaustiveness.unique(), reverse=True)
+
+    fig, ax = plt.subplots(figsize=(7.8, 4.2))
+    w = 0.34
+    x = np.arange(len(exhs))
+    for off, (recep, colour, label) in enumerate(
+            [("AF3 model", MUTED, "AF3 co-folded model"),
+             ("1HCK crystal", COLOR["CDK2"], "1HCK crystal receptor")]):
+        vals, first = [], []
+        for e in exhs:
+            row = d[(d.exhaustiveness == e) & (d.receptor == recep)].iloc[0]
+            vals.append(row.xt_top_rmsd_adenine)
+            first.append(bool(row.xt_adenine_ranked_first))
+        pos = x + (off - 0.5) * w
+        ax.bar(pos, vals, w, color=colour, edgecolor=SURF, linewidth=1.5,
+               label=label)
+        for p, v, ok in zip(pos, vals, first):
+            ax.text(p, v + 0.06, f"{v:.2f}", ha="center", color=INK,
+                    fontsize=8.5, fontweight="bold" if ok else "normal")
+            ax.text(p, v + 0.3, "ranked 1st" if ok else "wrong pose 1st",
+                    ha="center", fontsize=7.5,
+                    color=GOOD if ok else CRIT)
+
+    ax.axhline(2.0, color=CRIT, linewidth=1, linestyle="--")
+    ax.text(len(exhs) - 0.5, 2.06, "2 $\\AA$: the usual 'correct pose' bar",
+            ha="right", fontsize=7.5, color=CRIT)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"exhaustiveness {e}\n"
+                        f"{'control settings' if e == 32 else 'screen settings'}"
+                        for e in exhs])
+    ax.set_ylabel("adenine RMSD of the TOP-ranked pose ($\\AA$)")
+    ax.set_title("Swap the receptor and Vina ranks the crystal pose first")
+    ax.set_ylim(0, max(d.xt_top_rmsd_adenine) * 1.35)
+    ax.legend(loc="upper center")
+    tidy(ax)
+    save(fig, "fig13_receptor_vs_scoring.png",
+         "the mis-ranking is the receptor, not the scoring function")
+
+
+# ---------------------------------------------------------------- fig 14
+def fig14_pocket_sidechains():
+    """Why a 0.33 A benchmark can still break a docking ranking.
+
+    The number the benchmark reports is a backbone number. Split the same
+    pocket atoms into backbone and side chain and the agreement comes apart -
+    which is the mechanism behind fig13 and the reason both panels travel
+    together.
+    """
+    if not have("pocket_sidechain_deviation.csv"):
+        return
+    sc = pd.read_csv(RES / "pocket_sidechain_deviation.csv")
+
+    def rms(s):
+        return float(np.sqrt((s ** 2).mean()))
+
+    overall = [("all heavy\natoms", rms(sc.deviation)),
+               ("backbone\nN, CA, C, O", rms(sc[sc.part == "backbone"].deviation)),
+               ("side chains", rms(sc[sc.part == "sidechain"].deviation))]
+    per_res = (sc[sc.part == "sidechain"].groupby("residue").deviation
+               .apply(rms).sort_values(ascending=False).head(10))
+
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(10.0, 3.9),
+                                  gridspec_kw={"width_ratios": [1, 1.45]})
+    colours = [MUTED, GOOD, CRIT]
+    ax.bar([o[0] for o in overall], [o[1] for o in overall], 0.6,
+           color=colours, edgecolor=SURF, linewidth=1.5)
+    for i, (_, v) in enumerate(overall):
+        ax.text(i, v + 0.02, f"{v:.2f}", ha="center", color=INK, fontsize=8.5,
+                fontweight="bold")
+    ax.set_ylabel("deviation, crystal vs model ($\\AA$)")
+    ax.set_title("The benchmark number is a backbone number")
+    ax.set_ylim(0, max(o[1] for o in overall) * 1.3)
+    tidy(ax)
+
+    y = np.arange(len(per_res))[::-1]
+    ax2.barh(y, per_res.values, 0.62, color=CRIT, edgecolor=SURF, linewidth=1.5)
+    for yy, (name, v) in zip(y, per_res.items()):
+        ax2.text(v + 0.03, yy, f"{v:.2f}", va="center", color=INK, fontsize=8)
+    ax2.set_yticks(y)
+    ax2.set_yticklabels(per_res.index)
+    ax2.set_xlabel("side-chain deviation ($\\AA$)")
+    ax2.set_xlim(0, per_res.max() * 1.22)
+    ax2.set_title("Worst offenders line the hinge and the G-loop")
+    tidy(ax2, grid_axis="x")
+    save(fig, "fig14_pocket_sidechains.png",
+         "the mechanism: backbone agrees, side chains do not")
+
+
 def main():
     FIG.mkdir(parents=True, exist_ok=True)
     PML.mkdir(parents=True, exist_ok=True)
@@ -640,7 +741,8 @@ def main():
     for fn in (fig01_selection_funnel, fig02_model_quality,
                fig03_benchmark_1hck, fig04_pocket_detection,
                fig05_search_vs_ranking, fig06_seed_consistency,
-               fig07_library_funnel, fig08_prodigy, fig09_why_tssk6):
+               fig07_library_funnel, fig08_prodigy, fig09_why_tssk6,
+               fig13_receptor_vs_scoring, fig14_pocket_sidechains):
         print(f"{fn.__name__}:")
         fn()
     write_pml()

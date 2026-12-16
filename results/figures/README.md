@@ -138,6 +138,33 @@ Source: `af3_jobs_biology_filtered.csv`, `pocket_detection.csv`,
 
 ---
 
+### `fig13_receptor_vs_scoring.png`
+**Purpose:** test the one variable the CDK2 control never tested — the receptor.
+The same ATP, the same box, docked into the AF3 model and into a receptor built
+from 1HCK. **Given the crystal receptor, Vina ranks the correct pose first at
+both search strengths** (0.38 Å at exhaustiveness 32, 0.45 Å at 8) where the
+model receptor puts a pose 2.8–2.9 Å out in first place.
+*This panel corrects `fig05`, and the two must be shown together.* `fig05`
+reads the control as "sampling succeeds, ranking fails"; that reading blamed
+Vina's scoring function, and this one shows the receptor was responsible.
+**Caveat for the caption:** docking ATP back into its own cognate crystal is
+self-docking, the most optimistic case there is, and this is one protein with
+one ligand.
+Source: `crystal_receptor_control.csv`.
+
+### `fig14_pocket_sidechains.png`
+**Purpose:** the mechanism behind `fig13`, and the limit of the benchmark.
+Left: the same 22 pocket residues split into backbone and side chain — the
+headline 0.33 Å benchmark is a **backbone** number (0.36 Å here), while the side
+chains sit **0.97 Å** apart. Right: the worst ten by residue, led by Thr14
+(1.99), Phe82 (1.82) and Glu81 (1.52) — the last two being the hinge pair.
+**No QC metric in this project reports this**: pocket pLDDT, ATP RMSD and CA
+RMSD are all blind to it, which is why a model that passes every check can still
+mis-rank a dock.
+Source: `pocket_sidechain_deviation.csv`.
+
+---
+
 ## `pml/` — structural renders
 
 PyMOL is not installed in this environment, so these are **scripts, not images**.
