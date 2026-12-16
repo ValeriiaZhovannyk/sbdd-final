@@ -200,6 +200,16 @@ AutoDock Vina 1.2.5 [9,10]. The ATP redock control ran at exhaustiveness 32 with
 ligand parallelised across ligands, seed 42 — `--cpu 1` matters because Vina's
 seed only reproduces for a fixed binary *and* thread count.
 
+The ATP redock control docks into the AlphaFold3 apo model and uses the crystal
+only as the RMSD reference, so by construction it cannot separate an error in
+the scoring function from an error in the receptor. A second control arm was
+therefore added: 1HCK's protein was superposed onto the model on the 22 pocket
+CA atoms, prepared with the identical Meeko recipe, and the same ATP redocked
+into it **using the same box file** — asserted equal rather than assumed, so the
+receptor is the only variable. Both arms were run here at `--cpu 1`, including a
+re-run of the published model arm, because comparing a fresh run against a
+stored one would have reintroduced thread count as a second variable.
+
 The top 1% by Vina score (**107 compounds**) were co-folded with Boltz-2 [3]
 (`--use_potentials`, 5 affinity samples, seed 42) and compared to the Vina poses
 by symmetry-aware **in-place** RMSD. Affinity was separately characterised with
@@ -274,11 +284,27 @@ coordinates only, not the ligand). 0.39 Å is an **upper bound** on what to expe
 for the unsolved targets. It remains the right benchmark because the four real
 targets were templated identically, from homologous kinases, with four hits each.
 
+![Pocket side chains](results/figures/poster_figures/fig14_pocket_sidechains.png)
+
+**Figure 5.** What the benchmark does *not* cover. Over the same 22 pocket
+residues the backbone agrees to **0.36 Å** while the **side chains sit 0.97 Å
+apart**, led by Thr14 (1.99 Å), Phe82 (1.82 Å) and Glu81 (1.52 Å) — the last two
+being the hinge pair that reads the adenine.
+
+**The agreement is in the ligand and the backbone, and that distinction turns
+out to matter.** Pocket pLDDT, ATP RMSD and CA RMSD are all blind to side-chain
+placement, so a model can pass every quality check in this work and still differ
+by 1–2 Å exactly where a scoring function is most sensitive. Section 4.5 shows
+that this residual, and not the scoring function, is what breaks the docking
+ranking. A three-dimensional companion to this panel — the same 22 residues,
+crystal against model, with Thr14, Phe82 and Glu81 drawn solid — is rendered by
+`results/figures/poster_figures/chimerax/04_cdk2_pocket_sidechains.cxc`.
+
 ### 4.3 Model quality and the TSSK6 receptor
 
 ![Model quality](results/figures/poster_figures/fig02_model_quality.png)
 
-**Figure 5.** Pocket pLDDT before and after terminal trimming, against the bar
+**Figure 6.** Pocket pLDDT before and after terminal trimming, against the bar
 of 80. **CDK20 is the story**: 79.8 → 85.3, because its disordered C-terminal
 tail reached *into* the ATP site (Arg305 at 2.8 Å, His319 at 2.72 Å, both at
 pLDDT 37) and those atoms were being counted in the pocket mean. Its catalytic
@@ -286,20 +312,20 @@ geometry was never in question.
 
 ![TSSK6 model](results/figures/poster_figures/panel1b_tssk6_atp_site.png)
 
-**Figure 6.** The TSSK6 model with its co-folded ATP and the pocket surface.
+**Figure 7.** The TSSK6 model with its co-folded ATP and the pocket surface.
 Ala93 and Glu91 are the hinge pair — Ala93 N–H donates to the adenine N1
 position, Glu91 backbone C=O accepts from N6. Both were measured, not assumed.
 Rendered by `chimerax/01_tssk6_pocket.cxc`.
 
 ![TSSK6 ATP site detail](results/figures/poster_figures/panel1c_tssk6_atp_hbonds.png)
 
-**Figure 7.** Detail of the same site: ATP hydrogen bonds (gold) and
+**Figure 8.** Detail of the same site: ATP hydrogen bonds (gold) and
 Mg<sup>2+</sup> coordination (green) in the co-folded model. This pose, not any
 docking result, defines the screening box via `--box_enveloping`.
 
 ![Seed consistency](results/figures/poster_figures/fig06_seed_consistency.png)
 
-**Figure 8.** The box and the comparison reference both rest on `model_0`, so
+**Figure 9.** The box and the comparison reference both rest on `model_0`, so
 seed dependence was checked. Adenine is reproducible everywhere (≤ 0.53 Å) —
 but the **triphosphate moves up to 3.32 Å even with Mg<sup>2+</sup> present**,
 which is an independent reason to judge the adenine first.
@@ -308,7 +334,7 @@ which is an independent reason to judge the adenine first.
 
 ![Pocket detection](results/figures/poster_figures/fig04_pocket_detection.png)
 
-**Figure 9.** P2Rank ranks the ATP site **first in all five** targets, and
+**Figure 10.** P2Rank ranks the ATP site **first in all five** targets, and
 recovers the CDK2 contact set perfectly (recall 1.00). fpocket *locates* the
 site in all five (recall 0.85–1.00) but **ranks** it first in only three.
 
@@ -323,11 +349,11 @@ could not see: PDIK1L has four residues at pLDDT 44–54 sitting 6.0–7.5 Å fr
 the ligand — *outside* the 4.5 Å pocket cut, so its pocket pLDDT of 87.1 reads
 clean while the pocket rim does not.
 
-### 4.5 The control breaks the scoring function
+### 4.5 The control breaks the ranking — and the receptor is why
 
 ![Search vs ranking](results/figures/poster_figures/fig05_search_vs_ranking.png)
 
-**Figure 10.** The headline result. Every target has a correct pose somewhere in
+**Figure 11.** The headline result. Every target has a correct pose somewhere in
 Vina's ensemble (adenine 0.34–1.12 Å), but only three of five have it ranked
 first.
 
@@ -340,20 +366,53 @@ On CDK2, where the crystal settles it:
 | Vina best-by-adenine (pose 4/9) | 1.97 | **0.34** |
 | Vina best-by-whole (pose 7/9) | **0.42** | 0.39 |
 
-**Vina's search succeeded and its scoring function failed.** Two of nine poses
-have essentially correct adenine, at ranks 4 and 7, while the top-ranked pose
-sits 2.84 Å out — and the nine-pose ensemble spans 0.34 kcal/mol, inside Vina's
-own error, so the ranking is effectively noise.
+Two of nine poses have essentially correct adenine, at ranks 4 and 7, while the
+top-ranked pose sits 2.84 Å out — and the nine-pose ensemble spans 0.34 kcal/mol,
+inside Vina's own error, so the ranking here is effectively noise.
 
 This is not an abstract caveat. CDK20's agreeing pose ranks **dead last of
 nine**; without the control that would have been written up as co-folding and
 docking disagreeing, when it is the same ranking failure.
 
+**But a redock into a predicted receptor cannot say whose failure it is**, and
+the obvious reading — that Vina's scoring function is at fault — turns out to be
+wrong. Repeating the redock with the only change being a receptor built from
+1HCK itself:
+
+![Receptor vs scoring](results/figures/poster_figures/fig13_receptor_vs_scoring.png)
+
+**Figure 12.** Same ligand, same box file, two receptors.
+
+| Receptor | Exhaustiveness | Top-ranked pose, adenine | Correct pose in ensemble | Its rank |
+|---|---|---|---|---|
+| AlphaFold3 model | 32 | 2.92 Å | 0.34 Å | 4 of 9 |
+| **1HCK crystal** | 32 | **0.38 Å** | 0.33 Å | **1 of 9** |
+| AlphaFold3 model | 8 | 2.83 Å | 0.37 Å | 2 of 3 |
+| **1HCK crystal** | 8 | **0.45 Å** | 0.45 Å | **1 of 3** |
+
+**Given a crystal receptor, Vina ranks the correct pose first — at both search
+strengths.** The failure is not primarily in the scoring function but in the
+1–2 Å of side-chain placement documented in §4.2: Thr14, Phe82 and Glu81 are
+enough to invert the ordering, while the backbone and the co-folded ligand both
+look excellent.
+
+Two caveats belong with this, not under it. Redocking ATP into its own cognate
+crystal is **self-docking**, the most forgiving test in the docking literature,
+so some of the crystal arm's success is the easiness of the test; and this is
+one protein with one ligand, so the direction is unambiguous but the magnitude
+is not transferable.
+
+A related hypothesis — that the production screen's larger box and lower
+exhaustiveness had under-powered the search — was tested and **refuted**. At
+screen settings CDK2 still finds the crystal pose (0.37 Å, rank 2 of 3) and
+TSSK6 recovers its co-folded ATP at 0.97 Å ranked first. Search strength is not
+the problem.
+
 ### 4.6 Library and screen
 
 ![Library funnel](results/figures/poster_figures/fig07_library_funnel.png)
 
-**Figure 11.** 24,000 compounds to 10,694 screened. The right-hand panel is an
+**Figure 13.** 24,000 compounds to 10,694 screened. The right-hand panel is an
 honest null result: the per-target size cap derived from pocket volume changes
 the set by only 1.4% (10,541–10,694), because the library is already narrowly
 lead-like. The mechanism is kept because it is correct, not because it shaped
@@ -369,7 +428,7 @@ magnitude, not schedule. Scores span −11.010 to −5.010 (median −7.999); th
 
 ![Vina vs Boltz](results/figures/poster_figures/fig10_vina_vs_boltz.png)
 
-**Figure 12.** Left: Vina score against Boltz-2 predicted pIC₅₀ for the 107
+**Figure 14.** Left: Vina score against Boltz-2 predicted pIC₅₀ for the 107
 re-scored compounds — a shapeless cloud, Spearman **ρ = −0.11, p = 0.26**. The
 caveat in red travels with the result: these are the top 1% only, so the Vina
 scores span 1.16 kcal/mol, *inside Vina's own error*. This is a
@@ -380,7 +439,7 @@ recognises. Right: what Boltz-2's affinity does track — **ligand size**
 
 ![Binder probability](results/figures/poster_figures/fig11_boltz_binder_probability.png)
 
-**Figure 13.** Boltz-2 reports two things that point in opposite directions.
+**Figure 15.** Boltz-2 reports two things that point in opposite directions.
 Left: the binary binder probability against its 0.5 decision line — **not one of
 the 107 clears it** (max 0.34, median 0.11). The axis is drawn full 0–1 on
 purpose; rescaling to the data would hide the gap that *is* the finding. Right:
@@ -389,7 +448,7 @@ sits while being unconvinced that it binds at all.
 
 ![Pose agreement](results/figures/poster_figures/fig12_pose_agreement.png)
 
-**Figure 14.** Left: ligand RMSD between Vina's best of three modes and the
+**Figure 16.** Left: ligand RMSD between Vina's best of three modes and the
 Boltz-2 complex — **1 of 107 within 2 Å**, median 5.9 Å. Best-of-ensemble is
 used rather than top-scored, for the reason the CDK2 control established, and it
 still fails. Right: the same RMSD against binding-site residue overlap. Jaccard
@@ -411,7 +470,7 @@ conclusions rather than a footnote.
 
 ![The hit](results/figures/poster_figures/panel3_hit_vina_vs_boltz.png)
 
-**Figure 15.** **Z1872877364** — blue is Vina's top-scored pose, pink is the
+**Figure 17.** **Z1872877364** — blue is Vina's top-scored pose, pink is the
 Boltz-2 co-folded pose, carried into the receptor frame over the 27 pocket CA
 atoms and re-measured to 1.94 Å before rendering. Neither pose was moved to
 improve the picture. Rendered by `chimerax/03_hit_vina_vs_boltz.cxc`.
@@ -443,7 +502,7 @@ had been cut at the top 50, it would have been discarded.**
 
 ![PRODIGY-LIG](results/figures/poster_figures/fig08_prodigy_pose_insensitivity.png)
 
-**Figure 16.** PRODIGY-LIG run on five CDK2–ATP complexes differing only in the
+**Figure 18.** PRODIGY-LIG run on five CDK2–ATP complexes differing only in the
 ATP pose spans **0.20 kcal/mol in total**, and the top-scored and closest Vina
 poses differ by **0.00** despite sitting 2.4 Å apart. PRODIGY-LIG
 *characterises* a complex believed to be correct; it cannot rank poses. The
@@ -456,13 +515,31 @@ CDK2–cyclin A complex with a different probe.
 
 ## 5. Discussion
 
-**Structure prediction is no longer the bottleneck; scoring is.** AlphaFold3
-placed ATP to 0.39 Å with contacts correct to 0.1 Å, and both pocket-detection
-methods independently recovered the site. Every downstream failure in this work
-is a *ranking* failure: Vina could not identify its own correct pose, Boltz-2's
-affinity does not correlate with Vina's, and PRODIGY-LIG moves 0.00 kcal/mol
-across poses 2.4 Å apart. The dark-kinome barrier has moved from "we have no
-receptor" to "we cannot tell which of our answers is right."
+**Structure prediction is no longer the bottleneck for the ligand pose — but it
+is still the bottleneck for the side chains that scoring depends on.** This is
+the result we did not expect. AlphaFold3 placed ATP to 0.39 Å with contacts
+correct to 0.1 Å, and both pocket-detection methods independently recovered the
+site; on every metric this work reports, the model is excellent. Yet the same
+pocket's side chains sit 0.97 Å from the crystal's, and swapping the predicted
+receptor for the experimental one is sufficient to turn a mis-ranked redock into
+a correctly ranked one. The failure that looked like a scoring-function failure
+was substantially a receptor failure, and nothing in our quality control could
+see it.
+
+Every downstream failure here is still a *ranking* failure — Vina could not
+identify its own correct pose, Boltz-2's affinity does not correlate with
+Vina's, and PRODIGY-LIG moves 0.00 kcal/mol across poses 2.4 Å apart — but the
+cause is now split between the scoring functions and the receptors they score
+in. The dark-kinome barrier has moved from "we have no receptor" to "our
+receptor is right in every way we know how to measure and still wrong enough to
+change the answer."
+
+The practical consequence is a gap in standard practice: **a co-folded model is
+routinely validated on ligand RMSD and backbone agreement, and then used as a
+rigid docking receptor, where side-chain placement is what the scoring function
+actually reads.** Flexible-side-chain docking, ensemble docking over several
+seeds, or co-folding each ligand individually would each address this; none was
+in the original plan, because nothing in the benchmark suggested it was needed.
 
 **The negative result is the deliverable, and it is only statable because of the
 controls.** Without CDK2 we would have reported four plausible-looking redocks;
@@ -515,10 +592,14 @@ pocket* would be a better starting point than a generic kinase library.
    feasible.** Target selection, co-folding, pocket confirmation, library
    preparation, a 10,694-compound screen and orthogonal re-scoring all ran to
    completion in 114.9 core-hours on commodity hardware, with no GPU.
-2. **Co-folding is accurate enough to screen against** — 0.39 Å on the
-   benchmark, with both pocket methods independently confirming the site.
-3. **Scoring is where the pipeline fails**, quantifiably and at three
-   independent points.
+2. **Co-folding is accurate enough to screen against, with one qualification** —
+   0.39 Å on the benchmark and both pocket methods independently confirming the
+   site, but pocket side chains 0.97 Å from the crystal's, which no metric here
+   reports.
+3. **Ranking is where the pipeline fails**, quantifiably and at three
+   independent points — and the benchmark shows the receptor is responsible for
+   at least part of what looked like a scoring-function failure. Given a crystal
+   receptor, Vina ranks the correct pose first.
 4. **We report no hits.** 107 compounds were re-scored; none is called a binder
    by Boltz-2, 1 of 107 has a pose both methods agree on, and only 3 make the
    full hinge pair. What exists is a shortlist with a measured confidence

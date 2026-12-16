@@ -3,7 +3,7 @@
 Everything `REPORT.md` embeds, in one folder. Two kinds of image live here and
 they are regenerated in different ways.
 
-## 1. Plots — `fig01` … `fig12`
+## 1. Plots — `fig01` … `fig14`
 
 Matplotlib panels, all built from committed CSVs in `results/` by
 `scripts/make_figures.py`, so they cannot drift from the audit trail:
@@ -22,17 +22,19 @@ and copy it here again** — nothing syncs automatically.
 | `fig01_selection_funnel.png` | 1 | 186 Pharos kinases → 5 AF3 jobs |
 | `fig09_why_tssk6.png` | 2 | the scorecard behind picking TSSK6 |
 | `fig03_benchmark_1hck.png` | 3 | CDK2 model vs 1HCK, two frames |
-| `fig02_model_quality.png` | 5 | pocket pLDDT before/after trimming |
-| `fig06_seed_consistency.png` | 8 | adenine reproducible, triphosphate not |
-| `fig04_pocket_detection.png` | 9 | P2Rank and fpocket on the ATP site |
-| `fig05_search_vs_ranking.png` | 10 | search succeeds, ranking fails |
-| `fig07_library_funnel.png` | 11 | 24,000 → 10,694 screened |
-| `fig10_vina_vs_boltz.png` | 12 | the two scores do not correlate |
-| `fig11_boltz_binder_probability.png` | 13 | confident poses, no binders |
-| `fig12_pose_agreement.png` | 14 | 1 of 107 poses within 2 Å |
-| `fig08_prodigy_pose_insensitivity.png` | 16 | PRODIGY-LIG cannot rank poses |
+| `fig14_pocket_sidechains.png` | 5 | backbone agrees 0.36 A, side chains 0.97 A |
+| `fig13_receptor_vs_scoring.png` | 12 | crystal receptor ranks the correct pose first |
+| `fig02_model_quality.png` | 6 | pocket pLDDT before/after trimming |
+| `fig06_seed_consistency.png` | 9 | adenine reproducible, triphosphate not |
+| `fig04_pocket_detection.png` | 10 | P2Rank and fpocket on the ATP site |
+| `fig05_search_vs_ranking.png` | 11 | search succeeds, ranking fails |
+| `fig07_library_funnel.png` | 13 | 24,000 → 10,694 screened |
+| `fig10_vina_vs_boltz.png` | 14 | the two scores do not correlate |
+| `fig11_boltz_binder_probability.png` | 15 | confident poses, no binders |
+| `fig12_pose_agreement.png` | 16 | 1 of 107 poses within 2 Å |
+| `fig08_prodigy_pose_insensitivity.png` | 18 | PRODIGY-LIG cannot rank poses |
 
-## 2. Structural panels — `panel1` … `panel3`
+## 2. Structural panels — `panel1` … `panel4`
 
 Rendered by the ChimeraX scripts in `chimerax/`, from coordinate files in
 `structures/`. **Two steps, in order:**
@@ -46,10 +48,11 @@ for f in *.cxc; do chimerax --offscreen --exit "$f"; done
 | File | Report figure | Script |
 |---|---|---|
 | `panel1a_tssk6_overview.png` | — (spare) | `01_tssk6_pocket.cxc` |
-| `panel1b_tssk6_atp_site.png` | 6 | `01_tssk6_pocket.cxc` |
-| `panel1c_tssk6_atp_hbonds.png` | 7 | pre-existing render, kept as delivered |
+| `panel1b_tssk6_atp_site.png` | 7 | `01_tssk6_pocket.cxc` |
+| `panel1c_tssk6_atp_hbonds.png` | 8 | pre-existing render, kept as delivered |
 | `panel2_cdk2_benchmark_overlay.png` | 4 | `02_cdk2_benchmark.cxc` |
-| `panel3_hit_vina_vs_boltz.png` | 15 | `03_hit_vina_vs_boltz.cxc` |
+| `panel3_hit_vina_vs_boltz.png` | 17 | `03_hit_vina_vs_boltz.cxc` |
+| `panel4_cdk2_pocket_sidechains.png` | — (not yet rendered) | `04_cdk2_pocket_sidechains.cxc` |
 
 ### Conventions these scripts follow
 

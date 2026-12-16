@@ -1,0 +1,92 @@
+# =============================================================================
+# Panel 4 - the limit of the benchmark: the pocket SIDE CHAINS
+#
+# Run from inside this folder:
+#     chimerax --offscreen --exit 04_cdk2_pocket_sidechains.cxc
+#
+# Panel 2 shows the agreement: ATP 0.39 A, pocket CA 0.33 A. This panel shows
+# what those numbers do not cover. Over the same 22 pocket residues the
+# backbone agrees to 0.36 A while the SIDE CHAINS sit 0.97 A apart, and the
+# three worst - Thr14 1.99, Phe82 1.82, Glu81 1.52 A - are the residues that
+# line the adenine and the G-loop. That residual is invisible to every QC
+# metric in this project (pocket pLDDT, ATP RMSD, CA RMSD) and is enough to
+# make Vina rank the wrong pose first; see fig13 / fig14 and
+# results/pocket_sidechain_deviation.csv.
+#
+# NOTHING IS SUPERPOSED HERE, for the same reason as panel 2:
+# validate_cdk2_1hck.py already wrote cdk2_model_0_on_1hck.cif in the crystal
+# frame, fitted on the pocket CA atoms. Re-fitting in the viewer would change
+# the frame the reported deviations were measured in.
+#
+# Grey is the crystal, blue the model - the project's CDK2 convention.
+# =============================================================================
+
+close session
+set bgColor white
+clip near off
+clip far off
+surface cap false
+lighting soft
+lighting shadows true
+lighting multiShadow 32
+graphics silhouettes true width 1.15 color dimgray
+
+open ../structures/1hck.cif                   ;# #1 experiment
+open ../structures/cdk2_model_0_on_1hck.cif   ;# #2 AF3, already in that frame
+
+delete solvent
+hide #1,2 atoms
+hide #1,2 cartoons
+
+# backbone context: the part that DOES agree, kept faint so it cannot be read
+# as the subject of the panel
+show #1 cartoons
+color #1 lightsteelblue cartoons
+transparency #1 70 cartoons
+
+# the crystal ATP, as the reference frame a reader needs to place the residues
+show #1 & :ATP atoms
+style #1 & :ATP stick
+size #1 & :ATP stickRadius 0.13
+color #1 & :ATP darkgray
+transparency #1 & :ATP 60 atoms
+
+# ---- the 22 pocket residues, both structures ------------------------------
+# the same set af3_qc.py and validate_cdk2_1hck.py use: within 4.5 A of the
+# crystal ATP. Listed explicitly rather than by a zone command, so the panel
+# cannot silently pick a different set than the CSV did.
+define POCKET /A:10-16,18,31,33,64,80-83,86,127,129,131,132,134,145
+
+show #1 & POCKET atoms
+show #2 & POCKET atoms
+style #1,2 & POCKET stick
+hide #1,2 & POCKET & @N,C,O stick          ;# side chains and CA only
+size #1 & POCKET stickRadius 0.09
+size #2 & POCKET stickRadius 0.09
+color #1 & POCKET darkgray
+color #2 & POCKET #257de0
+transparency #1,2 & POCKET 35 atoms
+
+# ---- the three worst, drawn solid and thicker -----------------------------
+# Thr14 and Glu12/Tyr15 are G-loop; Phe82 and Glu81 are the hinge pair, which
+# is why this is not a cosmetic difference.
+define WORST /A:14,81,82
+
+size #1 & WORST stickRadius 0.16
+size #2 & WORST stickRadius 0.16
+transparency #1,2 & WORST 0 atoms
+color #1 & WORST darkgray
+color #2 & WORST #257de0
+
+# one label per residue, carrying its own measured deviation, so the number
+# travels with the picture instead of only with the caption
+label #1/A:14 residues text "THR14  1.99 A" height 0.95 color #333333
+label #1/A:82 residues text "PHE82  1.82 A" height 0.95 color #333333
+label #1/A:81 residues text "GLU81  1.52 A" height 0.95 color #333333
+
+# the hinge, for orientation; Leu83 is where the adenine N1 contact lands
+label #1/A:83 residues text "LEU83" height 0.80 color #777777
+hide H
+
+view #1 & POCKET pad 0.22
+save ../panel4_cdk2_pocket_sidechains.png width 2200 height 1700 supersample 3
