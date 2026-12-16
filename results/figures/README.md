@@ -83,17 +83,26 @@ Source: `pocket_detection.csv`.
 
 ### `fig05_search_vs_ranking.png` — **the headline figure**
 **Purpose:** the project's most interesting result, in one panel.
-One row per target, one dot per Vina pose, placed by adenine RMSD from the
+One row per receptor, one dot per Vina pose, placed by adenine RMSD from the
 reference pose. Black ring = the pose Vina scored top (what a screen would
-actually take). Green ring = the pose closest to the reference. Shaded band =
-the 2 Å "correct pose" convention.
+actually take). Green ring = the pose closest to the reference, drawn wider
+where the two coincide. Shaded band = the 2 Å "correct pose" convention.
 **Every target has a correct pose in its ensemble; only three of five have it
-ranked first.** CDK20's correct pose is ranked 9th of 9. Vina's *search*
-succeeds and its *scoring function* fails — and on CDK2, where a crystal settles
-it, the whole nine-pose ensemble spans 0.34 kcal/mol, inside Vina's own error.
-**This is why the screen must not be ranked on Vina score alone**, and why the
-focused re-dock of hits matters.
-Source: `docking_vs_cofolding.csv`, `atp_redock_control.csv`.
+ranked first.** CDK20's correct pose is ranked 9th of 9, and on CDK2 the whole
+nine-pose ensemble spans 0.34 kcal/mol, inside Vina's own error.
+**The sixth row is the control on that reading.** Docked into a receptor built
+from the 1HCK crystal — same ligand, same box file, same reference — CDK2's
+top-scored pose comes in at 0.38 Å and passes. So the failure is the predicted
+receptor's ~1 Å of pocket side-chain error, not Vina's scoring function;
+`fig13` and `fig14` carry that result and its mechanism.
+**This is still why the screen must not be ranked on Vina score alone** — the
+screen docks into predicted receptors — and why the focused re-dock of hits
+matters.
+Source: `docking_vs_cofolding.csv`, `atp_redock_control.csv`,
+`crystal_receptor_control.csv`.
+*Caveat the bottom row carries: redocking ATP into its own cognate crystal is
+self-docking, the most optimistic case there is, and this is n = 1 protein with
+n = 1 ligand.*
 *An earlier version was a line chart over pose rank; it was replaced because
 rank has no continuity for a line to carry and five crossing series hid the point.*
 
@@ -207,9 +216,10 @@ The same ATP, the same box, docked into the AF3 model and into a receptor built
 from 1HCK. **Given the crystal receptor, Vina ranks the correct pose first at
 both search strengths** (0.38 Å at exhaustiveness 32, 0.45 Å at 8) where the
 model receptor puts a pose 2.8–2.9 Å out in first place.
-*This panel corrects `fig05`, and the two must be shown together.* `fig05`
-reads the control as "sampling succeeds, ranking fails"; that reading blamed
-Vina's scoring function, and this one shows the receptor was responsible.
+*This panel is the full form of `fig05`'s bottom row*, which carries the same
+result at exhaustiveness 32 only. Show this one wherever both search strengths
+matter; the earlier reading of the control — "sampling succeeds, the scoring
+function fails" — blamed Vina, and this shows the receptor was responsible.
 **Caveat for the caption:** docking ATP back into its own cognate crystal is
 self-docking, the most optimistic case there is, and this is one protein with
 one ligand.

@@ -315,8 +315,26 @@ def fig05_search_vs_ranking():
     series["CDK2"] = [float(x) for x in
                       c[c.pose == 1].iloc[0]["xtal_adenine_per_pose"].split()]
 
+    label = {s: s for s in ALL5}
+    label["CDK2"] = "CDK2 in the AF3 model\n(benchmark)"
     rows = ALL5[::-1]
-    fig, ax = plt.subplots(figsize=(8.8, 4.4))
+
+    # The crystal-receptor arm of stage 12c belongs on this figure rather than
+    # in a panel of its own: same ligand, same box file, same reference, and the
+    # receptor is the only variable - so it is the control on the very claim
+    # this figure makes. Drawn as the bottom row, directly under its own
+    # model-receptor arm.
+    xr = RES / "crystal_receptor_control.csv"
+    if xr.exists():
+        arm = pd.read_csv(xr).query("arm == 'CDK2_xtal_exh32'")
+        if len(arm):
+            series["CDK2_XTAL"] = [
+                float(v) for v in arm.iloc[0]["xt_adenine_per_pose"].split()]
+            COLOR["CDK2_XTAL"] = BENCH
+            label["CDK2_XTAL"] = "CDK2 in the 1HCK crystal\n(receptor swapped)"
+            rows = ["CDK2_XTAL"] + rows
+
+    fig, ax = plt.subplots(figsize=(8.8, 0.78 * len(rows) + 1.3))
     ax.axvspan(0, 2.0, color=GOOD, alpha=0.08, zorder=0)
     ax.axvline(2.0, color=GOOD, linewidth=1.2, linestyle="--", zorder=2)
 
@@ -328,8 +346,12 @@ def fig05_search_vs_ranking():
         # the pose a screen would actually take
         ax.plot([vals[0]], [y], "o", color=COLOR[s], markersize=12,
                 markeredgecolor=INK, markeredgewidth=1.6, zorder=6)
-        # the pose closest to the reference
-        ax.plot([vals[best]], [y], "o", color=COLOR[s], markersize=12,
+        # the pose closest to the reference. When it *is* the top-scored pose
+        # the two rings coincide, so the green one is drawn wider to stay
+        # visible outside the black - that coincidence is the whole point of
+        # the crystal-receptor row.
+        ax.plot([vals[best]], [y], "o", color=COLOR[s],
+                markersize=17 if abs(vals[best] - vals[0]) < 0.35 else 12,
                 markeredgecolor=GOOD, markeredgewidth=2.2, zorder=5)
         ok = vals[0] <= 2.0
         ax.text(7.75, y, f"closest: rank {best + 1}/9",
@@ -338,16 +360,24 @@ def fig05_search_vs_ranking():
                 color=GOOD if ok else CRIT, fontsize=8, fontweight="bold",
                 va="center", ha="right")
 
+    if "CDK2_XTAL" in rows:
+        ax.axhline(0.5, color=AXIS, linewidth=1.0, linestyle=":", zorder=1)
+        ax.annotate("same ligand, same box,\ncrystal receptor",
+                    xy=(series["CDK2_XTAL"][0], -0.16), xytext=(2.3, -0.47),
+                    color=INK2, fontsize=8, va="center",
+                    arrowprops=dict(arrowstyle="->", color=INK2, linewidth=1.0,
+                                    shrinkA=2, shrinkB=8))
+
     ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([s if s != "CDK2" else "CDK2 (benchmark)" for s in rows],
-                       fontsize=9.5)
+    ax.set_yticklabels([label[s] for s in rows], fontsize=9.5)
     for t, s in zip(ax.get_yticklabels(), rows):
         if s == "TSSK6":
             t.set_fontweight("bold")
     ax.set_xlabel("adenine RMSD to the reference pose ($\\AA$)")
     ax.set_xlim(-1.25, 9.3)
     ax.set_ylim(-0.7, len(rows) - 0.2)
-    ax.set_title("Vina's search finds the right pose; its scoring cannot pick it out",
+    ax.set_title("Vina's search finds the right pose; in a predicted receptor\n"
+                 "it cannot pick it out",
                  fontsize=11.5, pad=26)
     ax.text(0.5, 1.035,
             "faint = all 9 poses    |    black ring = Vina's top-scored    |    "
@@ -364,7 +394,8 @@ def fig05_search_vs_ranking():
     ax.grid(axis="x", linestyle="-", alpha=1.0)
     ax.tick_params(axis="y", length=0)
     save(fig, "fig05_search_vs_ranking.png",
-         "THE headline figure: sampling succeeds, ranking fails")
+         "THE headline figure: sampling succeeds, ranking fails in a predicted "
+         "receptor and comes right in a crystal one")
 
 
 # ---------------------------------------------------------------- fig 06

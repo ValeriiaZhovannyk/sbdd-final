@@ -353,9 +353,16 @@ clean while the pocket rim does not.
 
 ![Search vs ranking](results/figures/poster_figures/fig05_search_vs_ranking.png)
 
-**Figure 11.** The headline result. Every target has a correct pose somewhere in
-Vina's ensemble (adenine 0.34–1.12 Å), but only three of five have it ranked
-first.
+**Figure 11.** The headline result, with its own control as the bottom row.
+Every target has a correct pose somewhere in Vina's ensemble (adenine
+0.34–1.12 Å), but only three of five have it ranked first. The sixth row repeats
+CDK2's redock with a receptor built from the 1HCK crystal — same ligand, same
+box file, same reference — and the top-scored pose comes in at 0.38 Å. The
+mis-ranking travels with the receptor, not with the scoring function; Figure 12
+gives that result at both search strengths and §4.2 gives the mechanism.
+*Caveat carried by the bottom row:* redocking ATP into its own cognate crystal
+is self-docking, the most forgiving case, and this is one protein with one
+ligand.
 
 On CDK2, where the crystal settles it:
 
@@ -385,10 +392,15 @@ wrong. Repeating the redock with the only change being a receptor built from
 
 | Receptor | Exhaustiveness | Top-ranked pose, adenine | Correct pose in ensemble | Its rank |
 |---|---|---|---|---|
-| AlphaFold3 model | 32 | 2.92 Å | 0.34 Å | 4 of 9 |
-| **1HCK crystal** | 32 | **0.38 Å** | 0.33 Å | **1 of 9** |
-| AlphaFold3 model | 8 | 2.83 Å | 0.37 Å | 2 of 3 |
-| **1HCK crystal** | 8 | **0.45 Å** | 0.45 Å | **1 of 3** |
+| AlphaFold3 model | 32 | 2.92 Å — fails | 0.34 Å | 4 of 9 |
+| **1HCK crystal** | 32 | **0.38 Å — passes** | 0.33 Å | 4 of 9 |
+| AlphaFold3 model | 8 | 2.83 Å — fails | 0.37 Å | 2 of 3 |
+| **1HCK crystal** | 8 | **0.45 Å — passes** | 0.45 Å | 1 of 3 |
+
+The last two columns are the *closest* pose in the ensemble and where the score
+put it; they barely move between receptors, which is the point — the search was
+never the problem. What changes is the first column, the pose a screen would
+actually take.
 
 **Given a crystal receptor, Vina ranks the correct pose first — at both search
 strengths.** The failure is not primarily in the scoring function but in the

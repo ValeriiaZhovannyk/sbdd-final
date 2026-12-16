@@ -27,7 +27,7 @@ and copy it here again** — nothing syncs automatically.
 | `fig02_model_quality.png` | 6 | pocket pLDDT before/after trimming |
 | `fig06_seed_consistency.png` | 9 | adenine reproducible, triphosphate not |
 | `fig04_pocket_detection.png` | 10 | P2Rank and fpocket on the ATP site |
-| `fig05_search_vs_ranking.png` | 11 | search succeeds, ranking fails |
+| `fig05_search_vs_ranking.png` | 11 | search succeeds; ranking fails in a predicted receptor and comes right in a crystal one |
 | `fig07_library_funnel.png` | 13 | 24,000 → 10,694 screened |
 | `fig10_vina_vs_boltz.png` | 14 | the two scores do not correlate |
 | `fig11_boltz_binder_probability.png` | 15 | confident poses, no binders |

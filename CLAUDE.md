@@ -1097,7 +1097,11 @@ is for** and which CSVs it comes from; keep it current when figures change.
   and **CDK2 is neutral grey everywhere** because it is a control, not a fifth
   target.
 - `fig05_search_vs_ranking.png` is the headline: every target has a correct pose
-  in its ensemble, only three of five have it ranked first.
+  in its ensemble, only three of five have it ranked first. **Its sixth row is
+  the crystal-receptor arm** (stage 12c, exhaustiveness 32), drawn under CDK2's
+  own model-receptor row, so the failure and its control sit in one frame. It is
+  read from `crystal_receptor_control.csv` if that file is present and the
+  figure falls back to five rows if it is not.
 - **PyMOL is not installed, but ChimeraX is** (`/usr/bin/chimerax`), so the 3D
   panels are rendered rather than shipped as scripts. The `.pml` files are kept
   but superseded. Two steps, in order:
