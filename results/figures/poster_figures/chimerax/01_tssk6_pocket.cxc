@@ -1,0 +1,63 @@
+# =============================================================================
+# Panel 1 - TSSK6 co-folded with ATP + Mg2+: whole model and ATP-site zoom
+#
+# Run from inside this folder (paths are relative):
+#     chimerax --offscreen --exit 01_tssk6_pocket.cxc
+#
+# Inputs come from ../structures/, written by scripts/export_poster_structures.py.
+# This renders the AF3 model's own co-folded ATP - the pose that defines every
+# docking box in the project - not a docked pose.
+# =============================================================================
+
+close session
+set bgColor white
+clip near off
+clip far off
+surface cap false
+lighting soft
+lighting shadows true
+lighting multiShadow 32
+graphics silhouettes true width 1.15 color dimgray
+
+# #1 apo receptor (the docked frame), #2 the co-folded ATP put back in
+open ../structures/TSSK6_apo.pdb
+open ../structures/TSSK6_ATP_ref.sdf
+
+hide #1 atoms
+show #1 cartoons
+color #1 rosybrown cartoons
+transparency #1 15 cartoons
+
+# surface over the ATP site only, so the cleft reads without hiding the fold
+select zone #2 6.5 #1
+surface sel
+color sel mistyrose surfaces
+transparency sel 45 surfaces
+~select
+
+style #2 stick
+size #2 stickRadius 0.20
+color #2 & C indianred
+color #2 & N darkmagenta
+color #2 & O firebrick
+color #2 & P coral
+
+# the hinge pair quoted throughout the report
+show #1/A:91,93 atoms
+style #1/A:91,93 stick
+size #1/A:91,93 stickRadius 0.14
+color #1/A:91,93 & C lightgray
+color #1/A:91,93 & N darkmagenta
+color #1/A:91,93 & O firebrick
+label #1/A:91,93 residues text "{0.name}{0.number}" height 1.6 color #333333
+
+hbonds #2 restrict #1 reveal true color goldenrod radius 0.05 dashes 6 saveFile false
+hide H
+
+# (a) whole model in context
+view
+save ../panel1a_tssk6_overview.png width 2000 height 1600 supersample 3
+
+# (b) the ATP site
+view #2 pad 0.75
+save ../panel1b_tssk6_atp_site.png width 2000 height 1600 supersample 3

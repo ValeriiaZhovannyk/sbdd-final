@@ -35,7 +35,7 @@ hypothesis.
 Everything downstream of selection (the scripts, the QC criteria, the gotchas)
 still applies and should be reused rather than rewritten.
 
-## Where the project stands (2026-12-11)
+## Where the project stands (2026-12-14)
 
 Target selection is **finished**. AF3 has run on the approved queue and the
 models have passed QC. See `README.md` for the full write-up with the selection
@@ -44,7 +44,15 @@ funnel; this file carries the conventions and the hard-won lessons.
 Selection funnel: 186 Pharos targets -> 184 active -> 98 protein kinases -> 69
 with no kinase-domain structure -> 67 with a usable domain annotation -> 39
 catalytically competent -> 26 under 60% identity to a solved kinase -> **15**
-biologically valid -> **5 approved AF3 jobs**.
+biologically valid -> **5 approved AF3 jobs** (4 targets + the CDK2 benchmark).
+
+**15 genes is not 15 jobs, and the last step is a choice rather than a filter.**
+Four tier-2 genes carry both a trimmed and a full-length construct, so the 15
+are 19 possible jobs. Tier 1 advanced in full (TSSK6, CDK20); tier 2 is a
+conditional hold and advanced only for the Tdark whitespace candidates, of which
+NRK was then excluded (59.5% identity to MINK1, borderline G-loop pLDDT 67, and
+the only construct needing an unverified trim). README's "Stage 6" section has
+the full reasoning - keep the two in step if the queue ever changes.
 
 The approved queue (`--queue biology --benchmark CDK2`), all full-length
 single-domain constructs, so no trim is assumed anywhere:
@@ -89,8 +97,10 @@ trim that removed residues contacting the ligand. CDK20 is the clear second and
 the better *disease* story if the poster wants oncology; that is a
 presentational call, and all three of its caveats are statable.
 
-**Next step:** the virtual screen itself. Ligands are converted and waiting;
-what is unsettled is the hardware (see the cost note below).
+**The pipeline is complete.** The TSSK6 screen ran (10,694 ligands, 114.9
+core-hours), the top 1% was re-scored with Boltz-2, and `REPORT.md` writes the
+whole thing up with figures in `results/figures/poster_figures/`. What is left
+is listed below and none of it blocks the poster.
 
 **Dropped by decision (2026-12-11), do not resurrect:** DoGSiteScorer, and
 pruning the out-of-scope round-1 models. Neither is wanted.
@@ -100,7 +110,14 @@ pruning the out-of-scope round-1 models. Neither is wanted.
 1. ~~Convert the screen sets to PDBQT.~~ **Done** - see "Ligand PDBQT
    conversion". All 10,694 converted, zero failures, and TSSK6's set is a strict
    superset of the other four, so the one conversion serves every target.
-2. **The screen's cost is measured, and it is far cheaper than first estimated.**
+2. ~~The screen itself.~~ **Done** - `results/screen_TSSK6_results/`, 10,694
+   ligands, status `ok` for every one, **114.9 core-hours** (exhaustiveness 8,
+   3 modes, seed 42, `--cpu 1`). Scores -11.010 to -5.010, median -7.999; the
+   top 1% cutoff is -9.852. **The 222 core-hour estimate was ~2x pessimistic**,
+   which with n=4 spanning 61-88 s is about as well as that sample could do.
+   The cost note below is kept as the estimation record:
+
+   **The screen's cost is measured, and it is far cheaper than first estimated.**
    A 4-ligand smoke test of `run_screen.py` on TSSK6 **at exhaustiveness 8**
    gave **61-88 s per ligand per core, mean 75 s** - **~222 core-hours** for
    10,694 ligands.
@@ -119,13 +136,16 @@ pruning the out-of-scope round-1 models. Neither is wanted.
    estimate.
    **No GPU is needed, and none is available anyway** - see "Virtual screen".
 
+2b. ~~Boltz-2 re-scoring of the shortlist.~~ **Done** - 107 compounds, see
+   "Boltz-2 re-scoring of the screen hits" below.
+
 3. **A cloud run still has a data problem.** `data/enamine/` is gitignored - 77 MB
    of 3D shards, 43 MB of PDBQT, and a 59.8 MB raw SDF that is account-gated at
    Enamine. A cloud session starts from the pushed branch and would have the
    scripts and receptors but **nothing to dock**, and cannot regenerate the
    library because the raw input is untracked too. Settle file transport first.
-4. **Screen, then re-dock the hits at higher exhaustiveness** (pipeline step 6).
-   Screen parameters, standard two-tier practice: `--exhaustiveness 8
+4. **Re-dock the shortlist at higher exhaustiveness** (pipeline step 6) -
+   **still outstanding.** Screen parameters, as run: `--exhaustiveness 8
    --num_modes 3 --energy_range 3 --seed 42 --cpu 1` (one ligand per core,
    parallelised across ligands), padding-8 box, rigid receptor, default 0.375 A
    spacing. Re-dock hits at `--exhaustiveness 32-64 --num_modes 9`.
@@ -138,8 +158,15 @@ pruning the out-of-scope round-1 models. Neither is wanted.
 7. ~~PRODIGY-LIG~~ **validated, not yet applied** - see "PRODIGY-LIG". It is
    installed and its behaviour is characterised; what remains is running it on
    real hits once the screen produces them.
-8. **Poster figures exist** - `results/figures/`, nine panels plus two PyMOL
-   scripts, each regenerable from the CSVs. See that folder's README.
+8. ~~Poster figures.~~ **Done** - `results/figures/`, twelve matplotlib panels
+   regenerable from the CSVs, plus four **ChimeraX** structural panels. See that
+   folder's README and `results/figures/poster_figures/README.md`.
+9. ~~The write-up.~~ **Done** - `REPORT.md` at the repo root: title, authors,
+   abstract, introduction, objectives, methodology, results, discussion,
+   conclusions and perspectives, references, with every figure embedded.
+10. **Screen the other four targets.** Only TSSK6 has been screened. Receptors,
+   boxes and ligand sets exist for CDK20, PDIK1L, SBK2 and CDK2, and CDK2's set
+   is what makes item 6 possible.
 
 Round-1 models (NEK3, NIM1K, STK32C) are still in `data/af3_models/` but are
 **out of scope** — they came from the superseded narrower selection.
@@ -961,9 +988,105 @@ Run on five CDK2-ATP complexes that differ only in the ATP pose:
   weaker than the cyclin-bound figures as it should be. That is a plausibility
   check on the magnitude, not a validation.
 
-## Poster figures
+## Boltz-2 re-scoring of the screen hits
 
-`scripts/make_figures.py` -> `results/figures/` (tracked), nine PNGs plus
+**Measured (2026-12-14)**, `scripts/boltz_vina_comparison.py` ->
+`results/boltz_vina_comparison.csv`, figures `fig10`-`fig12`. Boltz-2 (the
+`boltz2` model, `--use_potentials`, 5 affinity samples, seed 42) was co-folded
+with each of the **top 1% of the TSSK6 screen: 107 compounds**, run on a second
+machine; `scripts/run_boltz.sh` holds the exact invocation. The screen itself
+finished at exhaustiveness 8, 3 modes - `results/screen_TSSK6_results/`.
+
+**This is a method comparison, not a validation.** TSSK6 has no crystal, so
+neither method has ground truth and nothing here says which is right - the same
+framing as `docking_vs_cofolding.py`, for the same reason. Three separable
+findings, which come apart in the data:
+
+| question | measure | answer |
+|---|---|---|
+| same pocket? | Jaccard 4 A | **yes** - median 0.38, 9 of 16 residues |
+| same pose? | RMSD, Vina best of 3 | **no** - 1/107 within 2 A, median 5.9 A |
+| same ranking? | Spearman | **no** - rho -0.11, p = 0.26 |
+| binder at all? | Boltz binary prob | **no** - max 0.34, median 0.11, bar 0.5 |
+| pose confident? | ligand ipTM | **yes** - median 0.92 |
+
+The one compound where they agree is **Z1872877364** (`ligand_106`): RMSD
+**1.94 A**, Jaccard **0.714** (15 of 17 residues), centroid 1.02 A - best of the
+107 on both - and **Vina rank 106 of 10,694**, second from last in the
+shortlist. Vina -9.856, Boltz pIC50 5.31 (~4.9 uM) but binder probability
+**0.110**, ligand ipTM 0.944, Ala93 N-H 3.01 A but Glu91 C=O 3.83 A, and no
+unassigned stereocentre, so it is nameable without a `--stereo all` re-dock. It
+is labelled in `fig12`. **It is the best-supported pose, not a hit** - and the
+fact that it sits at the bottom of the score ranking is the CDK2 control's
+lesson showing up again without a crystal to see it with.
+
+- **Boltz is confident about the pose and unconvinced about the binding.** ipTM
+  0.92 median against a binder probability that never reaches 0.34. Report both;
+  either alone misleads.
+- **The ranking null is range-restricted and must be quoted that way.** The 107
+  span 1.16 kcal/mol of Vina score, inside Vina's own error. It shows Vina's
+  ordering *within the shortlist* carries nothing Boltz recognises, not that the
+  methods disagree in general.
+- **Boltz's affinity tracks ligand size** (rho +0.30 on heavy atoms, p = 0.002)
+  where Vina's score does not (-0.05). Hence `le_boltz` / `le_vina` in the CSV.
+  **Do not quote the rho between those two efficiency columns as agreement**: at
+  +0.57 it looks like a result and is mostly their shared 1/heavy-atom
+  denominator.
+- **Correlate on pIC50, the plotted quantity.** Boltz reports log10(IC50 / uM),
+  so `pIC50 = 6 - affinity_pred_value` and rho against the raw value carries the
+  opposite sign to the trend a reader sees. This produced one wrong figure
+  label before it was caught by looking at the render.
+
+### Conventions this stage added
+
+- **Two superposition frames, ligand measured in the pocket frame**, as
+  `validate_cdk2_1hck.py` sets out. It matters here: global CA RMSD runs
+  0.61-**7.32** A across the 107 (two models sit badly out, one of them a top
+  affinity hit), while the pocket frame - the 27 CA within 4.5 A of the
+  co-folded ATP, defined once and not per compound - runs 0.36-**2.83** A at the
+  same median of 0.80.
+- **Boltz numbering is UniProt numbering, and is asserted residue by residue.**
+  Boltz was given full-length TSSK6 (1-273) while Vina docked the trimmed apo
+  receptor (2-267), so the fit runs over shared residues only.
+- **The geometry reproduces the earlier notebook exactly** - centroid distances
+  2.01/6.14/6.60/4.06/2.70 and Jaccard 0.591/0.240/0.273/0.400/0.609 for the
+  first five - from an independent implementation (gemmi + residue numbers vs
+  Bio.PDB + sequence alignment). Same cross-check that caught the RMSD bug.
+- `ligand_rmsd.rmsd_in_place` now takes an optional `parts`; pass `parts={}` for
+  a drug-like ligand. `moieties` is exact for ATP by construction and refuses
+  anything it cannot split into adenine / ribose / triphosphate.
+- **Rebuild the co-folded ligand through XYZ, not a hand-built PDB block.** PDB
+  is fixed-column; an off-by-one in the residue-name field yields a molecule
+  with *zero atoms* and the failure only surfaces later as a failed substructure
+  match. `rdDetermineBonds.DetermineConnectivity` plus
+  `AssignBondOrdersFromTemplate`, then copy H counts and formal charges back
+  from the template or an aromatic `[nH]` loses its hydrogen and will not
+  kekulize. All 107 round-trip to their exact input SMILES, stereochemistry
+  included - which is the check below.
+
+### The hinge, and the stereochemistry caveat
+
+- **Only 50 of 107 Boltz poses make the Ala93 NH contact, 5 make the Glu91 C=O
+  contact, and 3 make both** (3.5 A, the `af3_qc.py` cut). For a library Enamine
+  pre-selected as hinge binders this is a weak result and belongs on the poster.
+  A pose that misses the hinge is a pose to distrust whatever either score says.
+- **`--use_potentials` does not resolve undefined stereochemistry - it enforces
+  what it was given.** 35 of the 107 have an unassigned centre in the vendor
+  record, and the Boltz input SMILES carry the *same* arbitrary configuration
+  RDKit chose at prep time, fully specified with explicit `[C@@H]`/`[C@H]`. So
+  Boltz had nothing to resolve, and its chirality potential held that choice in
+  place. Verified rather than argued: reading the configuration back off all 107
+  predicted structures with `AssignStereochemistryFrom3D` reproduces the input
+  SMILES exactly, every time (`stereo_matches_input`). **Those 35 still need a
+  `--stereo all` re-dock before any one of them is nameable.**
+
+## Poster figures and the report
+
+`REPORT.md` at the repo root is the written-up project. Every figure it embeds
+lives in `results/figures/poster_figures/`, which has its own README explaining
+how each is regenerated.
+
+`scripts/make_figures.py` -> `results/figures/` (tracked), twelve PNGs plus
 `pml/` render scripts. **`results/figures/README.md` explains what every image
 is for** and which CSVs it comes from; keep it current when figures change.
 
@@ -975,8 +1098,24 @@ is for** and which CSVs it comes from; keep it current when figures change.
   target.
 - `fig05_search_vs_ranking.png` is the headline: every target has a correct pose
   in its ensemble, only three of five have it ranked first.
-- **PyMOL is not installed**, so 3D overlays ship as `.pml` scripts rather than
-  as images. Run with `pymol -cq <file>` from inside `results/figures/pml/`.
+- **PyMOL is not installed, but ChimeraX is** (`/usr/bin/chimerax`), so the 3D
+  panels are rendered rather than shipped as scripts. The `.pml` files are kept
+  but superseded. Two steps, in order:
+  `scripts/export_poster_structures.py` writes
+  `results/figures/poster_figures/structures/`, then
+  `chimerax --offscreen --exit <file>.cxc` from inside `chimerax/`.
+- **`camera ortho` crashes offscreen rendering** on this build
+  (`OffScreenRenderingContext` has no `stereo`). Do not add it back.
+- **Neither overlay panel superposes anything in the viewer.** Both open files a
+  script already placed in a common frame *while measuring the agreement*;
+  re-fitting in ChimeraX would flatter the result.
+  `export_poster_structures.py` re-measures its own output and **refuses to
+  write it** if the RMSD disagrees with the CSV by more than 0.01 A, so the
+  picture and the table cannot drift apart.
+- The first version of every structural panel was wrong in the same way: zoomed
+  out to the whole protein, labels colliding, and in the benchmark panel the two
+  ATP copies drawn opaque so a 0.39 A agreement looked like one molecule. Draw
+  the reference translucent and the model solid inside it.
 - Two figures were rebuilt after being looked at, and both lessons generalise:
   a line chart over *pose rank* was replaced by a dot plot (rank has no
   continuity for a line to carry), and a three-metric comparison for the target

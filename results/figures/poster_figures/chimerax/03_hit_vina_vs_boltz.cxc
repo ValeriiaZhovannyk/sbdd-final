@@ -1,0 +1,62 @@
+# =============================================================================
+# Panel 3 - Z1872877364: the one compound where Vina and Boltz-2 agree
+#
+# Run from inside this folder:
+#     chimerax --offscreen --exit 03_hit_vina_vs_boltz.cxc
+#
+# Ligand RMSD 1.94 A - the only one of the 107 re-scored compounds inside the
+# 2 A convention, and Vina's 106th-ranked compound of 10,694.
+#
+# NOTHING IS SUPERPOSED HERE EITHER. export_poster_structures.py carried the
+# Boltz ligand into the receptor frame over the 27 pocket CA atoms (the same
+# 4.5 A pocket frame used everywhere else) and re-measured the exported
+# coordinates to 1.94 A before writing them. The Vina pose was never moved.
+# =============================================================================
+
+close session
+set bgColor white
+clip near off
+clip far off
+surface cap false
+lighting soft
+lighting shadows true
+lighting multiShadow 32
+graphics silhouettes true width 1.15 color dimgray
+
+open ../structures/TSSK6_apo.pdb                   ;# #1 receptor, docked frame
+open ../structures/Z1872877364_vina_pose1.sdf      ;# #2 Vina, top-scored mode
+open ../structures/Z1872877364_boltz_pose.sdf      ;# #3 Boltz-2 co-folded
+
+hide #1 atoms
+show #1 cartoons
+color #1 rosybrown cartoons
+transparency #1 45 cartoons
+
+select zone #2 7.0 #1
+surface sel
+color sel mistyrose surfaces
+transparency sel 60 surfaces
+~select
+
+style #2,3 stick
+size #2,3 stickRadius 0.15
+
+# Vina blue, Boltz pink - the report's two-method colours
+color #2 & C #257de0
+color #3 & C #db7093
+color #2,3 & N darkmagenta
+color #2,3 & O firebrick
+color #2,3 & Cl forestgreen
+
+# the hinge: Ala93 N-H is made (3.01 A), Glu91 C=O is not (3.83 A)
+show #1/A:91,93 atoms
+style #1/A:91,93 stick
+size #1/A:91,93 stickRadius 0.14
+color #1/A:91,93 & C lightgray
+color #1/A:91,93 & N darkmagenta
+color #1/A:91,93 & O firebrick
+label #1/A:91,93 residues text "{0.name}{0.number}" height 1.0 color #333333
+hide H
+
+view #1/A:91,93 | #2,3 pad 0.22
+save ../panel3_hit_vina_vs_boltz.png width 2200 height 1700 supersample 3

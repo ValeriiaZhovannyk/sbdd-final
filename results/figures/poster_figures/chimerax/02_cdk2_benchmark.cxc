@@ -1,0 +1,73 @@
+# =============================================================================
+# Panel 2 - the benchmark: AF3 co-folded CDK2 ATP against the 1HCK crystal
+#
+# Run from inside this folder:
+#     chimerax --offscreen --exit 02_cdk2_benchmark.cxc
+#
+# This is the one place in the project where a crystal settles the answer, so
+# the panel is the evidence behind "co-folding works": ATP RMSD 0.39 A in the
+# pocket frame.
+#
+# NOTHING IS SUPERPOSED HERE. `validate_cdk2_1hck.py` already carried the model
+# into the crystal frame and wrote cdk2_model_0_on_1hck.cif. Superposing again
+# in the viewer would re-fit the two and could flatter the agreement; the file
+# on disk is what the reported number was measured from.
+#
+# CDK2 carbons are kept NEUTRAL GREY throughout the project because CDK2 is the
+# control, not a fifth target. Here grey is the crystal and blue is the model.
+# =============================================================================
+
+close session
+set bgColor white
+clip near off
+clip far off
+surface cap false
+lighting soft
+lighting shadows true
+lighting multiShadow 32
+graphics silhouettes true width 1.15 color dimgray
+
+open ../structures/1hck.cif                   ;# #1 experiment
+open ../structures/cdk2_model_0_on_1hck.cif   ;# #2 AF3, already in that frame
+
+delete solvent
+
+hide #1,2 atoms
+hide #2 cartoons
+show #1 cartoons
+color #1 lightsteelblue cartoons
+transparency #1 55 cartoons
+
+# crystal ATP + Mg2+ : grey
+show #1 & :ATP,MG atoms
+style #1 & :ATP stick
+style #1 & :MG sphere
+size #1 & :ATP stickRadius 0.17
+size #1 & :MG atomRadius 0.80
+color #1 & :ATP,MG darkgray
+# The two agree to 0.39 A, so opaque sticks would simply hide one another and
+# the panel would look like a single molecule. The experiment is drawn as a
+# translucent envelope with the model solid inside it.
+transparency #1 & :ATP,MG 55 atoms
+
+# AF3 model ATP + Mg2+ : blue, TSSK6-project accent
+show #2 & :ATP,MG atoms
+style #2 & :ATP stick
+style #2 & :MG sphere
+size #2 & :ATP stickRadius 0.13
+size #2 & :MG atomRadius 0.55
+color #2 & :ATP,MG #257de0
+
+# the four contacts reported in the text, measured on the crystal
+show #1/A:83,33,145 atoms
+style #1/A:83,33,145 stick
+size #1/A:83,33,145 stickRadius 0.10
+color #1/A:83,33,145 & C lightgray
+color #1/A:83,33,145 & N darkmagenta
+color #1/A:83,33,145 & O firebrick
+# Only three labels: Glu81 sits on top of Leu83 at this zoom and collides.
+label #1/A:83,33,145 residues text "{0.name}{0.number}" height 1.0 color #333333
+hide H
+
+view #1 & :ATP pad 0.30
+save ../panel2_cdk2_benchmark_overlay.png width 2200 height 1700 supersample 3

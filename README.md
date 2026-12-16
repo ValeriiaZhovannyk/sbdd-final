@@ -4,7 +4,11 @@ Course project (Structure-Based Drug Design, KSE). A full SBDD pipeline run
 against a human protein kinase that has **no experimental structure of its
 kinase domain**: target selection from Pharos, AlphaFold3 co-folding with
 ATP + Mg<sup>2+</sup>, pocket detection, a virtual screen of an Enamine subset
-with AutoDock Vina, and affinity characterisation with PRODIGY-LIG.
+with AutoDock Vina, Boltz-2 co-folding re-scoring of the best compounds, and
+affinity characterisation with PRODIGY-LIG.
+
+**The pipeline is complete.** `REPORT.md` is the written-up result; the figures
+it uses are collected in `results/figures/poster_figures/`.
 
 The deliverable is a **poster**. (Course Report topic #2, "Docking vs.
 Co-folding", was submitted separately and is closed; the docking-vs-co-folding
@@ -33,10 +37,12 @@ report needs it.)
 | 12 | Docking vs co-folding | Vina vs AF3 | done — see "Docking" |
 | 12b | Seed consistency | co-folded ATP across 5 AF3 seeds | done — adenine ≤ **0.53 Å** |
 | 12c | Ligand PDBQT | Meeko, per-compound | done — **10,694**, zero failures |
-| 13 | Virtual screen | AutoDock Vina 1.2.5, padding-8 box | script ready — `scripts/run_screen.py` |
-| 14 | Focused re-dock of hits | Vina, higher exhaustiveness | not started |
-| 15 | Affinity | PRODIGY-LIG 1.1.4 | method validated, awaiting hits |
-| 16 | Poster figures | matplotlib + PyMOL scripts | done — `results/figures/` |
+| 13 | Virtual screen | AutoDock Vina 1.2.5, padding-8 box | **done** — 10,694 ligands, 114.9 core-hours |
+| 14 | Boltz-2 re-scoring | Boltz-2 co-folding + affinity, top 1% | **done** — 107 compounds, see "Boltz-2 re-scoring" |
+| 15 | Affinity | PRODIGY-LIG 1.1.4 | method validated — pose-insensitive, cannot rank |
+| 16 | Poster figures | matplotlib + ChimeraX scripts | done — `results/figures/`, 12 plots + 4 panels |
+| 17 | Report | `REPORT.md` | **done** |
+| — | Focused re-dock of hits | Vina exh. 32–64, `--stereo all` | **not done** — see "What is left" |
 
 Stage 7b is not in the original plan: every target was selected for having **no**
 experimental structure, so a benchmark with a crystal had to be added or nothing
@@ -61,14 +67,33 @@ call rather than an evidential one.
 
 See `results/figures/fig09_why_tssk6.png` for the scorecard.
 
-## Figures
+## Figures and the report
 
-`results/figures/` holds nine poster panels, each regenerated from the committed
-CSVs by `scripts/make_figures.py`, plus `pml/` scripts for the 3D overlays
-(PyMOL is not installed here, so those ship as scripts rather than images).
-**`results/figures/README.md` explains the purpose of every image.** The
-headline is `fig05_search_vs_ranking.png`: every target has a correct pose
-somewhere in Vina's ensemble, but only three of five have it ranked first.
+**`REPORT.md`** at the repo root is the written-up project: aim, background,
+methods, results, discussion and perspectives, with every figure embedded.
+
+`results/figures/` holds twelve matplotlib panels, each regenerated from the
+committed CSVs by `scripts/make_figures.py`. **`results/figures/README.md`
+explains the purpose of every image.** The headline is
+`fig05_search_vs_ranking.png`: every target has a correct pose somewhere in
+Vina's ensemble, but only three of five have it ranked first.
+
+`results/figures/poster_figures/` collects everything the report uses — the
+twelve plots plus four **ChimeraX** structural panels. Those are rendered from
+coordinate files written by `scripts/export_poster_structures.py`:
+
+```bash
+uv run python scripts/export_poster_structures.py
+cd results/figures/poster_figures/chimerax && for f in *.cxc; do chimerax --offscreen --exit "$f"; done
+```
+
+Neither overlay panel superposes anything in the viewer — both open files a
+script already placed in a common frame while measuring the agreement, and
+`export_poster_structures.py` refuses to write them if the re-measured RMSD
+disagrees with `results/boltz_vina_comparison.csv` by more than 0.01 Å. See
+`results/figures/poster_figures/README.md`.
+
+The older `pml/` PyMOL scripts are kept but superseded by the ChimeraX panels.
 
 `CLAUDE.md` carries the conventions and the lessons behind each stage — QC bars,
 the trim rule, pocket-detection settings, the RMSD conventions and the
@@ -94,11 +119,46 @@ Every stage writes a CSV to `results/` so each step is citable in the report.
 | 3b | Kinase domain ≤ 400 aa | 26 (cuts nothing — all 26 already qualify) |
 | 4 | AlphaFold DB pLDDT ≥ 80 at ATP-site residues | 26 (eliminated none; 22 of 26 checkable) |
 | 5 | Biology triage: tier 1 or 2 of `biology-filter.md` | **15** (11 dropped) |
+| 6 | Queue selection: tier 1 in full, tier 2 only for Tdark whitespace | **4** targets (+ CDK2 benchmark = 5 jobs) |
 
 The 26 are the ones in tier `A_submit` below.
 
-Result: **26 structurally valid candidates → 15 biologically valid → 19 AF3 jobs.**
-Stages 0-4 are mechanical and scripted; stage 5 is manual curation.
+Result: **26 structurally valid candidates → 15 biologically valid → 4 targets + 1
+benchmark.** Stages 0-4 are mechanical and scripted; stage 5 is manual curation;
+stage 6 is a deliberate choice about what to spend AF3 quota on, and is recorded
+here rather than left implicit.
+
+### Stage 6 — why 15 genes became 4 targets
+
+**15 biologically valid genes was never 15 jobs.** Four of the tier-2 genes
+(PSKH1, UHMK1, NIM1K, MOK) carry both a trimmed and a full-length construct, so
+the 15 correspond to **19 possible AF3 jobs**. The approved queue is 5. The
+reduction is a decision taken *after* the biology filter, not an output of it:
+
+- **Tier 1 advances in full** — that is what the tier means. TSSK6 and CDK20,
+  2 jobs.
+- **Tier 2 is a conditional hold**, so nothing in it advances automatically. One
+  exception is made deliberately: the **Tdark** candidates, because an
+  understudied kinase with no structure is the point of the project, whereas
+  every tier-2 Tbio gene already has literature. Three qualify — PDIK1L, SBK2
+  and NRK.
+- **NRK is excluded on three stated grounds**, not for convenience: 59.5%
+  identity to MINK1, barely inside the 60% redundancy cut; the only `borderline`
+  row in the AFDB pLDDT check (G-loop 67); and at 1582 aa the only candidate
+  needing a trim, which would be unverified.
+- **CDK2 is added as the benchmark**, and is not a drug target.
+
+**2 tier-1 + 2 Tdark + 1 benchmark = 5 jobs, 4 actual targets.**
+
+Two constraints shaped this as much as the biology did. AlphaFold Server enforces
+a daily job limit, so 19 jobs was not free. And every job in the approved queue is
+a **full-length single-domain construct** (`construct = full` in
+`results/af3_jobs_biology.csv`), which means **no result downstream rests on a
+trim decision** — a property NRK alone would have broken.
+
+The 30-job tier-A queue (`results/af3_jobs_tierA.csv`,
+`data/af3_inputs/alphafold_server_jobs_tierA.json`) is kept as the audit trail of
+exactly what stages 5 and 6 removed.
 
 ### Stage 0 — Pharos export
 
@@ -472,6 +532,9 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/make_figures.py` | `results/figures/*.png`, `results/figures/pml/*.pml` |
 | `scripts/run_screen.py` | `results/screen_<TARGET>.csv`, `results/screen_<TARGET>_poses/` |
 | `scripts/pack_screen_inputs.py` | `screen_inputs_<TARGET>.tar.gz` (gitignored) |
+| `scripts/run_boltz.sh` | *(the exact Boltz-2 invocation, run on a second machine)* |
+| `scripts/boltz_vina_comparison.py` | `results/boltz_vina_comparison.csv` |
+| `scripts/export_poster_structures.py` | `results/figures/poster_figures/structures/` — inputs for the ChimeraX panels |
 
 Superseded, kept for the audit trail: `results/pdb_check.csv`,
 `pdb_check_filtered.csv`, `pdb_check_shortened.csv`, `catalytic_check.csv`
@@ -934,6 +997,101 @@ TSSK6's 10,694 ligands are **~222 core-hours**: roughly 2.3 days on 4 cores,
 scaled from the ATP redock and under-credited how much cheaper a 5-torsion
 lead-like ligand is than 15-torsion ATP. With n=4 and a wide range, treat these
 as an order of magnitude rather than a schedule.
+
+**Measured against the real run: 114.9 core-hours**, about half the 222
+predicted. The estimate was in the right order but the direction of its error is
+worth keeping — a four-ligand sample spanning 61–88 s cannot do better than that,
+and the earlier 5,000–10,000 core-hour figure it replaced was 7× too pessimistic
+in the other direction. Both errors came from extrapolating across a large
+change in ligand flexibility, which is the lesson.
+
+### Results
+
+`results/screen_TSSK6_results/` (the CSV is tracked; the raw poses are not).
+
+| | |
+|---|---|
+| Ligands docked | **10,694**, status `ok` for every one |
+| Parameters | exhaustiveness 8, 3 modes, seed 42, `--cpu 1`, padding-8 box |
+| Cost | 114.9 core-hours |
+| Score range | −11.010 to −5.010, median −7.999 |
+| Top 1% cutoff | −9.852 (107 compounds) |
+
+Read the ranking with the caveat the CDK2 control established: the top of the
+list is a **shortlist for a focused re-dock**, not an ordering to believe. The
+control measured a nine-pose ensemble spanning 0.34 kcal/mol — inside Vina's own
+error — with the correct pose ranked 7th.
+
+## Boltz-2 re-scoring of the shortlist
+
+`scripts/boltz_vina_comparison.py` → `results/boltz_vina_comparison.csv`,
+figures `fig10`–`fig12`. The top 1% of the TSSK6 screen (**107 compounds**) were
+co-folded with Boltz-2 (`--use_potentials`, 5 affinity samples, seed 42; exact
+invocation in `scripts/run_boltz.sh`) and compared to their Vina poses.
+
+**This is a method comparison, not a validation.** TSSK6 has no crystal, so
+neither method has ground truth — the same framing as `docking_vs_cofolding.py`.
+Three findings that come apart in the data:
+
+| Question | Measure | Answer |
+|---|---|---|
+| Same pocket? | Jaccard at 4 Å | **yes** — median 0.38, 9 of 16 residues |
+| Same pose? | RMSD, Vina best of 3 | **no** — 1 of 107 within 2 Å, median 5.9 Å |
+| Same ranking? | Spearman on pIC<sub>50</sub> | **no** — ρ = −0.11, p = 0.26 |
+| A binder at all? | Boltz binary probability | **no** — max 0.34, median 0.11, bar 0.5 |
+| Pose confident? | ligand ipTM | **yes** — median 0.92 |
+
+- **Boltz-2 is confident about the pose and unconvinced about the binding.**
+  Report both; either alone misleads.
+- **The ranking null is range-restricted.** The 107 span 1.16 kcal/mol of Vina
+  score, inside Vina's own error. It shows Vina's ordering *within the
+  shortlist* carries nothing Boltz recognises, not that the methods disagree in
+  general.
+- **The hinge is weakly engaged.** Only 50 of 107 Boltz poses make the Ala93 N–H
+  contact, 5 make Glu91 C=O, and **3 make both**. For a library Enamine
+  pre-selected as hinge binders, that is a poor result and belongs on the poster.
+- **`--use_potentials` does not resolve undefined stereochemistry — it enforces
+  what it was given.** 35 of the 107 carry the arbitrary configuration RDKit
+  chose at prep time, fully specified as `[C@@H]`/`[C@H]` in the input SMILES,
+  so the chirality potential held that choice in place. Verified by reading the
+  configuration back off all 107 predicted structures: it reproduces the input
+  SMILES every time.
+
+### The one compound where both methods agree
+
+**Z1872877364** (`ligand_106`),
+`COc1ccccc1-c1noc(C2CCN(Cc3ccc4cn[nH]c4c3)CC2)n1`, 29 heavy atoms:
+
+| Measure | Value | Rank of 107 |
+|---|---|---|
+| Ligand RMSD, Vina vs Boltz-2 | **1.94 Å** | **1** |
+| Pocket overlap (Jaccard) | **0.714** — 15 of 17 | **1** |
+| Centroid distance | 1.02 Å | — |
+| Boltz ligand ipTM | 0.944 | 21 |
+| Boltz pIC<sub>50</sub> | 5.31 (≈ 4.9 µM) | 51 |
+| Boltz binder probability | 0.110 | 58 |
+| Vina score | −9.856 | 106 |
+| Hinge Ala93 N–H / Glu91 C=O | 3.01 Å ✓ / 3.83 Å ✗ | — |
+| Unassigned stereocentres | **0** — nameable without a re-dock | — |
+
+**It is the best-supported pose, not a hit**, and Vina ranks it 106th of 10,694.
+That is the CDK2 control's lesson reappearing in real screening data without a
+crystal to see it with. Labelled in `fig12` and rendered in `panel3`.
+
+## What is left
+
+Nothing blocks the poster. What a continuation would do:
+
+1. **Re-dock the shortlist at exhaustiveness 32–64** before trusting any ranking.
+2. **Re-dock the 35 ambiguous compounds with `--stereo all`.** Until then a hit
+   among them says nothing about a specific enantiomer. Z1872877364 is not one
+   of them.
+3. **Check the CDK2 hits against ChEMBL** — CDK2 is in the screen as the
+   positive control precisely so this is possible.
+4. **Screen the other three targets.** Only TSSK6 has been screened; the
+   receptors, boxes and ligand sets for CDK20, PDIK1L, SBK2 and CDK2 are ready.
+5. **Order compounds from Enamine and test them.** The library is plated, so the
+   shortlist is purchasable as-is. See `REPORT.md` §6.
 
 ## Known false negatives and gotchas
 

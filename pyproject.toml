@@ -11,10 +11,12 @@ dependencies = [
     "pandas>=3.1.1",
     "prodigy-lig>=1.1.4",
     "prodigy-prot>=2.5.1",
+    "pyyaml>=6.0.4",
     "rdkit>=2026.9.2",
     "requests>=2.34.2",
     # meeko imports scipy.spatial but does not declare it
     "scipy>=1.14",
+    "seaborn>=0.13.2",
     "vina>=1.2.7",
 ]
 
@@ -24,4 +26,14 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ipykernel>=6.30.0",
+]
+
+# Boltz-2 is NOT a default dependency. It pulls ~2.5 GB of CUDA-enabled torch,
+# which is pure waste on a machine that will not run it - and Boltz was run on
+# a second machine anyway (scripts/run_boltz.sh). Everything that *reads* its
+# output (scripts/boltz_vina_comparison.py) needs only gemmi + rdkit + pandas,
+# which are declared above. Install it only where it will actually run:
+#     uv sync --group boltz
+boltz = [
+    "boltz-community>=2.15.2",
 ]

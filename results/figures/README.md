@@ -18,10 +18,28 @@ everywhere** because it is the positive control, not a fifth drug target.
 ## The figures
 
 ### `fig01_selection_funnel.png`
-**Purpose:** show that the five AF3 jobs are the survivors of a stated,
-auditable filter chain, not a convenience sample.
-186 Pharos kinases → 5 approved jobs, one bar per stage. Each stage has its own
-CSV in `results/`, so any bar can be traced to the script that produced it.
+**Purpose:** show that the four targets are the survivors of a stated, auditable
+filter chain, not a convenience sample.
+186 Pharos kinases → **4 targets**, one bar per stage. Stages 0–4 each have their
+own CSV in `results/`, so those bars trace to the script that produced them; the
+counts are the one hard-coded thing in `make_figures.py`, because they live in
+prose rather than in a single CSV.
+
+Two things about the last bar, both of which were wrong before and are the
+question readers actually ask:
+
+- **Every bar is a count of candidate targets, the last one included.** It used
+  to end on "AF3 jobs approved, 5", which silently switched units — 5 is 4
+  targets *plus the CDK2 benchmark*, and a benchmark is **added** to the queue
+  rather than surviving a filter. Drawn as a bar it also implied selection ended
+  at 5 candidates. The benchmark is now annotated, not barred.
+- **The 15 → 4 step is its own bar** ("tier 1 + Tdark whitespace"), because it is
+  a deliberate choice about AF3 quota rather than a filter: tier 1 advanced in
+  full, tier 2 is a conditional hold and advanced only for the Tdark whitespace
+  candidates, of which NRK was then excluded. Note that 15 genes correspond to
+  19 *possible* jobs, since four tier-2 genes carry both a trimmed and a
+  full-length construct. Full reasoning in README's "Stage 6" section — keep the
+  two in step if the queue ever changes.
 
 ### `fig02_model_quality.png`
 **Purpose:** establish that every model is good enough *at the ATP site* to
@@ -135,6 +153,51 @@ TSSK6 winning none of them — an argument against the pick. The case was never
 one view.*
 Source: `af3_jobs_biology_filtered.csv`, `pocket_detection.csv`,
 `receptor_prep.csv`, `docking_vs_cofolding.csv`.
+
+### `fig10_vina_vs_boltz.png`
+**Purpose:** answer "do the two scoring functions agree on which compounds are
+good?" — and report the null result honestly.
+Left, Vina score against Boltz-2 predicted pIC50 for the 107 re-scored
+compounds: **Spearman rho = -0.11, p = 0.26**, a shapeless cloud. The red note
+is the caveat that has to travel with it — these are the top 1% only, so the
+Vina scores span 1.16 kcal/mol, inside Vina's own error. It is a
+**range-restricted** correlation and cannot show the methods disagree in
+general, only that Vina's ordering *within the shortlist* carries nothing Boltz
+recognises. Right, what Boltz-2's affinity does track: **ligand size**
+(rho = +0.30, p = 0.002), where Vina's score does not (rho = -0.05). Both rho
+values are computed on pIC50, the plotted quantity, not on Boltz's raw
+log10(IC50) — otherwise the annotated sign contradicts the visible slope.
+*Deliberately not plotted:* the ligand-efficiency correlation, which looks like
+agreement at rho = +0.57 but is mostly the shared 1/heavy-atom denominator.
+
+### `fig11_boltz_binder_probability.png`
+**Purpose:** separate the two things Boltz-2 reports, which point in opposite
+directions.
+Left, the binary binder probability against its 0.5 decision line: **not one of
+the 107 clears it** (max 0.34, median 0.11). The axis is drawn full 0–1 on
+purpose; rescaling to the data would hide the gap that is the finding. Right,
+ligand ipTM, median **0.92** — Boltz is confident about *where* each ligand
+sits while being unconvinced that it binds at all. State both.
+
+### `fig12_pose_agreement.png`
+**Purpose:** separate "same pocket" from "same pose". The honest answer is yes
+to the first and no to the second.
+Left, ligand RMSD between Vina's **best of three** modes and the Boltz-2
+complex: **1 of 107 within 2 Å**, median 5.9 Å. That compound is labelled in
+both panels — **Z1872877364**, at 1.94 Å and Jaccard 0.71, the best agreement
+on both measures — and it is **Vina's 106th-ranked compound of 10,694**. The
+one place the two methods converge is a compound Vina nearly discarded, which
+is the CDK2 control's lesson reproduced on real screening data. Both the name
+and the rank are read from the CSV, not typed in, so the label cannot drift.
+*Say alongside it:* Boltz still gives it a binder probability of 0.11, and it
+makes only one half of the hinge pair (Ala93 N–H 3.01 Å; Glu91 C=O 3.83 Å, just
+outside the cut). It is the best-supported **pose**, not a hit. Best-of-ensemble rather than
+top-scored, for the reason the CDK2 control established — the right answer can
+sit below the top of the ensemble, so this is the fairer question, and it still
+fails. Right, the same RMSD against binding-site residue overlap, coloured by
+centroid distance: Jaccard median 0.38, a median 9 of 16 contact residues
+shared. Both methods find the ATP site; neither agrees on how the ligand lies
+in it.
 
 ---
 

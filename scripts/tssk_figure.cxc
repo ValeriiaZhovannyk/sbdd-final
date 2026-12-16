@@ -1,0 +1,66 @@
+# ==============================================================================
+# ChimeraX Complete Script: TSSK6 Overview + Binding Pocket Zoom-in
+# ==============================================================================
+
+# 1. Очищення та завантаження моделі (замініть на точну назву вашого файлу)
+close session
+open /home/valerie/Desktop/Master/sbdd/sbdd-final/data/af3_models/fold_tssk6_1_273_atp_mg/fold_tssk6_1_273_atp_mg_model_0.cif
+
+# 2. Білий фон, вимкнене обрізання камери та м'яке світло
+set bgColor white
+clip near off
+clip far off
+surface cap false
+lighting soft
+lighting shadows true
+lighting multiShadow 32
+graphics silhouettes true width 1.15 color dimgray
+
+# 3. Весь білок у звичайному cartoon-вигляді (пиловий рожевий відтінок)
+hide atoms
+show cartoons
+color protein rosybrown cartoons
+transparency 15 cartoons
+
+# 4. Поверхня ТІЛЬКИ для регіону кишені (6.5 Å навколо АТФ та Mg2+)
+select zone :ATP | :MG 6.5 protein
+surface sel
+color sel mistyrose surfaces
+transparency 45 surfaces
+~select
+
+# 5. АТФ у кишені (теплий коралово-рожевий вуглець + класичні гетероатоми)
+show :ATP atoms
+style :ATP stick
+size :ATP stickRadius 0.20
+color :ATP & C indianred
+color :ATP & N darkmagenta
+color :ATP & O firebrick
+color :ATP & P coral
+
+# 6. Іон Mg2+ (контрастний сливово-фіолетовий, щоб виділятися на рожевому фоні)
+show :MG atoms
+style :MG sphere
+size :MG atomRadius 0.85
+color :MG mediumorchid
+
+# 7. Водневі зв'язки та координація Mg2+ + тільки контактуючі бічні радикали
+hbonds :ATP restrict cross reveal true color goldenrod radius 0.05 dashes 6 saveFile false select true
+name hb_res sel
+~select
+
+contacts :MG restrict cross reveal true distanceOnly 2.6 color mediumorchid radius 0.045 dashes 5 saveFile false select true
+name mg_res sel
+~select
+
+show (hb_res | mg_res) & protein atoms
+style (hb_res | mg_res) & protein stick
+size (hb_res | mg_res) & protein stickRadius 0.13
+color (hb_res | mg_res) & protein & C lightgray
+color (hb_res | mg_res) & protein & N darkmagenta
+color (hb_res | mg_res) & protein & O firebrick
+color (hb_res | mg_res) & protein & S gold
+hide H
+
+# 8. Наведення камери на кишеню в контексті цілого білка
+view :ATP | :MG pad 0.55
