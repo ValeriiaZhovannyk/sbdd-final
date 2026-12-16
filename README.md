@@ -72,15 +72,18 @@ See `results/figures/fig09_why_tssk6.png` for the scorecard.
 **`REPORT.md`** at the repo root is the written-up project: aim, background,
 methods, results, discussion and perspectives, with every figure embedded.
 
-`results/figures/` holds twelve matplotlib panels, each regenerated from the
+`results/figures/` holds fourteen matplotlib panels, each regenerated from the
 committed CSVs by `scripts/make_figures.py`. **`results/figures/README.md`
 explains the purpose of every image.** The headline is
 `fig05_search_vs_ranking.png`: every target has a correct pose somewhere in
-Vina's ensemble, but only three of five have it ranked first.
+Vina's ensemble, but only three of five have it ranked first — and its bottom
+row is the control on that reading, CDK2 re-docked into a receptor built from
+the 1HCK crystal, where the top-scored pose comes in at 0.38 Å.
 
 `results/figures/poster_figures/` collects everything the report uses — the
-twelve plots plus four **ChimeraX** structural panels. Those are rendered from
-coordinate files written by `scripts/export_poster_structures.py`:
+fourteen plots plus six **ChimeraX** structural panels rendered by four `.cxc`
+scripts. Those are rendered from coordinate files written by
+`scripts/export_poster_structures.py`:
 
 ```bash
 uv run python scripts/export_poster_structures.py
@@ -523,6 +526,7 @@ Each script writes a CSV to `results/` and prints the table.
 | `scripts/prepare_docking.py` | `results/docking_prep.csv`, `data/prepared/*.pdbqt`, `*.box.txt` |
 | `scripts/atp_redock_control.py` | `results/atp_redock_control.csv` |
 | `scripts/docking_vs_cofolding.py` | `results/docking_vs_cofolding.csv` |
+| `scripts/crystal_receptor_control.py` | `results/crystal_receptor_control.csv`, `results/pocket_sidechain_deviation.csv`, `data/prepared/CDK2xtal*` |
 | `scripts/ligand_rmsd.py` | *(shared helper, no CSV)* — imported by both docking scripts so they cannot drift apart |
 | `scripts/prepare_ligand_library.py` | `results/ligand_library_prep.csv`, `data/enamine/screen_3d/shard_*.sdf` |
 | `scripts/filter_library.py` | `results/library_filter.csv`, `data/enamine/screen_sets/*.csv` |
@@ -695,14 +699,52 @@ pose is never touched, because moving it is what would hide a placement error.
 | Vina best-by-adenine (pose 4 of 9) | 1.97 | **0.34** |
 | Vina best-by-whole (pose 7 of 9) | **0.42** | 0.39 |
 
-**Vina's search succeeded and its scoring function failed.** Two of the nine
-poses have essentially correct adenine, at ranks 4 and 7, while the top-ranked
-pose sits 2.84 Å out — and the whole ensemble spans 0.34 kcal/mol, inside Vina's
-own error, so the ranking is effectively noise. Expected for a 4− ligand scored
-without an electrostatic term, but now quantified.
+Two of the nine poses have essentially correct adenine, at ranks 4 and 7, while
+the top-ranked pose sits 2.84 Å out — and the whole ensemble spans 0.34
+kcal/mol, inside Vina's own error, so the ranking is effectively noise.
 
-So: **judge a redock on whether the reference pose appears in the ensemble, not
-on whether Vina ranked it first.**
+**This section used to conclude "Vina's search succeeded and its scoring
+function failed". Every number above stands; the attribution does not.** This
+redock is into the AF3 apo model, so it never tested the receptor — see the
+next section.
+
+Either way: **judge a redock on whether the reference pose appears in the
+ensemble, not on whether Vina ranked it first.**
+
+### The receptor, not the scoring function — `scripts/crystal_receptor_control.py`
+
+The one variable the control above never changed. The same ligand, the same box
+file (asserted identical by the script, not assumed), `--cpu 1`, two receptors:
+the AF3 model, and one built from 1HCK superposed onto it.
+
+| Receptor | Exhaustiveness | Top-ranked pose, adenine | Closest pose | Its rank |
+|---|---|---|---|---|
+| AlphaFold3 model | 32 | 2.92 Å — fails | 0.34 Å | 4 of 9 |
+| **1HCK crystal** | 32 | **0.38 Å — passes** | 0.33 Å | 4 of 9 |
+| AlphaFold3 model | 8 | 2.83 Å — fails | 0.37 Å | 2 of 3 |
+| **1HCK crystal** | 8 | **0.45 Å — passes** | 0.45 Å | 1 of 3 |
+
+**Swap the receptor and the ranking comes right, at both search strengths.** The
+last two columns barely move — the search was never the problem. What changes is
+the pose a screen would actually take.
+
+**The mechanism is the side chains**
+(`results/pocket_sidechain_deviation.csv`). Over the same 22 pocket residues the
+backbone agrees to 0.36 Å and the co-folded ATP to 0.39 Å, but the side chains
+sit **0.97 Å** apart — Thr14 1.99, Phe82 1.82, Glu81 1.52, Gln131 1.42, Glu12
+1.36. Phe82 and Glu81 are the hinge. **No QC metric in this project reports that
+number:** pocket pLDDT, ATP RMSD and CA RMSD are all blind to it.
+
+Two caveats belong with this, not under it. Redocking ATP into its own cognate
+crystal is **self-docking**, the most forgiving test there is, so part of the
+crystal arm's success is the easiness of the test; and this is **one protein
+with one ligand**, so the direction is unambiguous but the magnitude is not
+generalisable.
+
+A rival explanation — that the screen's bigger box and exhaustiveness 8 had
+simply under-powered the search — was tested and **is false**. At screen
+settings CDK2 still finds the crystal pose (0.37 Å, rank 2 of 3) and TSSK6
+recovers its own co-folded ATP at 0.97 Å ranked first.
 
 ### Docking vs co-folding — `scripts/docking_vs_cofolding.py`
 
@@ -1088,7 +1130,7 @@ Nothing blocks the poster. What a continuation would do:
    of them.
 3. **Check the CDK2 hits against ChEMBL** — CDK2 is in the screen as the
    positive control precisely so this is possible.
-4. **Screen the other three targets.** Only TSSK6 has been screened; the
+4. **Screen the other four targets.** Only TSSK6 has been screened; the
    receptors, boxes and ligand sets for CDK20, PDIK1L, SBK2 and CDK2 are ready.
 5. **Order compounds from Enamine and test them.** The library is plated, so the
    shortlist is purchasable as-is. See `REPORT.md` §6.

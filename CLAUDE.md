@@ -158,8 +158,9 @@ pruning the out-of-scope round-1 models. Neither is wanted.
 7. ~~PRODIGY-LIG~~ **validated, not yet applied** - see "PRODIGY-LIG". It is
    installed and its behaviour is characterised; what remains is running it on
    real hits once the screen produces them.
-8. ~~Poster figures.~~ **Done** - `results/figures/`, twelve matplotlib panels
-   regenerable from the CSVs, plus four **ChimeraX** structural panels. See that
+8. ~~Poster figures.~~ **Done** - `results/figures/`, fourteen matplotlib panels
+   regenerable from the CSVs, plus six **ChimeraX** structural panels from four
+   `.cxc` scripts. See that
    folder's README and `results/figures/poster_figures/README.md`.
 9. ~~The write-up.~~ **Done** - `REPORT.md` at the repo root: title, authors,
    abstract, introduction, objectives, methodology, results, discussion,
@@ -739,6 +740,7 @@ deliberately or not at all.
 |---|---|---|---|
 | `atp_redock_control.py` | CDK2 only | **1HCK crystal ATP** | `results/atp_redock_control.csv` |
 | `docking_vs_cofolding.py` | the four targets | co-folded ATP | `results/docking_vs_cofolding.csv` |
+| `crystal_receptor_control.py` | CDK2, two receptors | **1HCK crystal ATP** | `results/crystal_receptor_control.csv` |
 
 **Only CDK2 is a control; for the four targets this is a method comparison.**
 CDK2 has a
@@ -1086,7 +1088,7 @@ lesson showing up again without a crystal to see it with.
 lives in `results/figures/poster_figures/`, which has its own README explaining
 how each is regenerated.
 
-`scripts/make_figures.py` -> `results/figures/` (tracked), twelve PNGs plus
+`scripts/make_figures.py` -> `results/figures/` (tracked), fourteen PNGs plus
 `pml/` render scripts. **`results/figures/README.md` explains what every image
 is for** and which CSVs it comes from; keep it current when figures change.
 
