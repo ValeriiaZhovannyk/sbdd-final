@@ -1110,6 +1110,18 @@ is for** and which CSVs it comes from; keep it current when figures change.
   `chimerax --offscreen --exit <file>.cxc` from inside `chimerax/`.
 - **`camera ortho` crashes offscreen rendering** on this build
   (`OffScreenRenderingContext` has no `stereo`). Do not add it back.
+- **ChimeraX has no `define` for named selections.** `define` is only
+  `define centroid` / `axis` / `plane`; a named atom spec would be `name`, and
+  `hide` takes `atoms` / `cartoons` / `surfaces` / `models`, never `stick`
+  (that is a `style` value). Both mistakes shipped in panel 4's first version,
+  which had been written without a ChimeraX to run it on. **A `.cxc` written
+  blind must stay inside the command vocabulary the already-rendered panels
+  use** - clip, close, color, delete, graphics, hbonds, hide, label, lighting,
+  open, save, select, set, show, size, style, surface, transparency, view -
+  and in their argument forms. Spell a residue list out in every command
+  rather than naming it: repetition is cheaper than an untested construct when
+  the render happens on someone else's machine. Hex colours (`#257de0`) and
+  `hide H` are proven; `camera` is not.
 - **Neither overlay panel superposes anything in the viewer.** Both open files a
   script already placed in a common frame *while measuring the agreement*;
   re-fitting in ChimeraX would flatter the result.
